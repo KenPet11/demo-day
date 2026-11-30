@@ -58,7 +58,7 @@
   background: radial-gradient(circle at 36% 30%, #ffe2b3, var(--b-gold) 52%, var(--b-ember)); box-shadow: 0 0 0 calc(var(--u) * var(--d) * 0.018) var(--b-bg), 0 0 calc(var(--u) * var(--d) * 0.09) rgba(255, 150, 60, 0.7); }
 
 /* ---------------------------------------------------------------------------------------- one winner's words */
-.aw-words { position: absolute; left: calc(var(--u) * 47.5); right: calc(var(--u) * 4); top: calc(var(--u) * 8); bottom: calc(var(--u) * 2.5); display: flex; flex-direction: column;
+.aw-words { position: absolute; left: calc(var(--u) * 47.5); right: calc(var(--u) * 4); top: calc(var(--u) * 7.5); bottom: calc(var(--u) * 2); display: flex; flex-direction: column;
   align-items: flex-start; justify-content: center; }
 .aw.tall .aw-words { left: calc(var(--u) * 4); right: calc(var(--u) * 4); top: calc(var(--u) * 51); bottom: calc(var(--u) * 3); align-items: center; justify-content: flex-start; text-align: center; }
 .aw-words > *, .aw-under > *, .aw-shared > * { flex: none; opacity: 0; }
@@ -68,7 +68,7 @@
 .aw-rule { display: block; width: 100%; height: calc(var(--u) * 0.36); margin-top: calc(var(--u) * 1.5); border-radius: 99px; transform-origin: left center; transform: scaleX(0);
   background: linear-gradient(90deg, var(--b-crimson), var(--b-ember) 55%, var(--b-gold)); }
 .aw.tall .aw-rule { transform-origin: center; }
-.aw-by { margin-top: calc(var(--u) * 1.5); font-size: calc(var(--u) * 3.7); font-weight: 560; letter-spacing: -0.015em; line-height: 1.15; color: var(--b-soft); }
+.aw-by { margin-top: calc(var(--u) * 1.5); font-size: calc(var(--u) * 3.7); font-weight: 560; letter-spacing: -0.015em; line-height: 1.15; color: var(--b-soft); text-wrap: balance; }
 .aw-figure { margin-top: calc(var(--u) * 2); }
 .aw-fig { font-size: calc(var(--u) * 7.8); font-weight: 760; letter-spacing: -0.045em; line-height: 1; color: var(--b-gold); white-space: nowrap; }
 .aw-unit { margin-top: calc(var(--u) * 0.5); font-size: calc(var(--u) * 2.7); font-weight: 560; color: var(--b-soft); }
@@ -91,7 +91,7 @@
 .aw-all .aw-tab { font-size: calc(var(--u) * 2); }
 .aw-allname { font-weight: 760; letter-spacing: -0.04em; line-height: 1.04; color: var(--b-ink); }
 .aw-allname span { display: block; white-space: nowrap; }
-.aw-all .aw-by { margin-top: calc(var(--u) * 0.8); font-size: calc(var(--u) * 2.7); white-space: nowrap; }
+.aw-all .aw-by { margin-top: calc(var(--u) * 0.8); }
 .aw-allfig { margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 3.2); font-weight: 760; letter-spacing: -0.035em; line-height: 1.05; color: var(--b-gold); white-space: nowrap; }
 .aw.tall .aw-colwords { text-align: left; }
 

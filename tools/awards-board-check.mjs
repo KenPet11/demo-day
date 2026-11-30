@@ -51,7 +51,7 @@ await page.waitForTimeout(1500)
 
 awards = { current: 'cx', prizes: [{ key: 'cx', status: 'revealed', winners: [card(5)], detail: '14 votes' }, hidden('spark'), hidden('judgment')] }
 await page.waitForSelector('[data-testid="board-reveal"]', { timeout: 15000 })
-check((await page.getByTestId('board-winner').innerText()).replace(/\s+/g, ' ').trim() === card(5).name, 'Best customer experience: the venture named, after the lights went out')
+check((await page.getByTestId('board-winner').innerText()).replace(/\s+/g, ' ').trim() === card(5).builder, 'Best customer experience: the builder named large, after the lights went out')
 await page.waitForTimeout(2600)
 check((await page.getByTestId('board-figure').innerText()).replace(/\s+/g, ' ').trim() === '14 votes', 'its figure reads 14 votes')
 const sizes = await page.evaluate(() => { const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize); return { winner: px('[data-testid=board-winner]'), prize: px('.aw-words .aw-tab') } })
