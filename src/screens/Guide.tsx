@@ -1,3 +1,4 @@
+import { SquareArrowOutUpRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
@@ -131,19 +132,27 @@ export function GuideScreen() {
           const bet = bets.get(v.n)
           return (
             <li key={v.n} className="border-b border-line">
-              <button onClick={() => go(`venture/${v.n}`)} data-n={v.n} className={cn('group flex w-full items-start gap-3.5 pt-4 text-left', v.objective ? 'pb-2' : 'pb-4')}>
-                <span className="num w-10 shrink-0 pt-0.5 text-[1.75rem] font-semibold leading-none text-money">{pad2(v.n)}</span>
-                <Face src={v.photo} name={v.builder} className="mt-0.5 size-11 text-small" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-3">
+              {/* the card opens the venture's page; the builder's name is its own link, to their LinkedIn, as on the page (her word, 2026-11-30) */}
+              <div className={cn('flex w-full items-start gap-3.5 pt-4 text-left', (v.story?.line ?? v.objective) ? 'pb-2' : 'pb-4')}>
+                <button onClick={() => go(`venture/${v.n}`)} tabIndex={-1} aria-hidden="true" className="flex shrink-0 items-start gap-3.5">
+                  <span className="num w-10 shrink-0 pt-0.5 text-left text-[1.75rem] font-semibold leading-none text-money">{pad2(v.n)}</span>
+                  <Face src={v.photo} name={v.builder} className="mt-0.5 size-11 text-small" />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <button onClick={() => go(`venture/${v.n}`)} data-n={v.n} className="group flex w-full items-baseline justify-between gap-3 text-left">
                     <span className="line-clamp-2 text-lead font-semibold leading-snug tracking-tight text-ink group-hover:text-money">{v.name ?? 'Name to come'}</span>
                     {(v.pitching || filter === 0) && <span className="shrink-0 text-micro text-ink-muted">{v.pitching ? 'Pitching' : `Round ${v.round === 1 ? 'one' : 'two'}`}</span>}
-                  </span>
-                  <span className="mt-0.5 block truncate text-small text-ink-soft">{v.builder}</span>
-                  {bet ? <span className="num mt-2 inline-block rounded-pill bg-money-wash px-2.5 py-0.5 text-micro font-semibold text-money">You backed it with {usdShort(bet)}</span> : null}
-                </span>
-              </button>
-              {v.objective && <Objective text={v.objective} onOpen={() => go(`venture/${v.n}`)} />}
+                  </button>
+                  {v.linkedin ? (
+                    <a href={v.linkedin} target="_blank" rel="noreferrer noopener" aria-label={`${v.builder} on LinkedIn`} className="mt-0.5 inline-flex max-w-full items-center gap-1.5 py-0.5 text-small text-ink-soft underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-money" data-testid="card-linkedin">
+                      <span className="truncate">{v.builder}</span><SquareArrowOutUpRight className="size-3 shrink-0 text-ink-muted" aria-hidden="true" />
+                    </a>
+                  ) : <span className="mt-0.5 block truncate text-small text-ink-soft">{v.builder}</span>}
+                  {bet ? <div><span className="num mt-2 inline-block rounded-pill bg-money-wash px-2.5 py-0.5 text-micro font-semibold text-money">You backed it with {usdShort(bet)}</span></div> : null}
+                </div>
+              </div>
+              {/* the sentence written for guests; until a venture has one, the objective the builder wrote */}
+              {(v.story?.line ?? v.objective) && <Objective text={(v.story?.line ?? v.objective)!} onOpen={() => go(`venture/${v.n}`)} />}
             </li>
           )
         })}

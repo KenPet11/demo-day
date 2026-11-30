@@ -1,7 +1,38 @@
 import { SUPABASE_KEY, SUPABASE_URL } from './config'
 
+/** A venture's page as written for a guest who knows nothing about the course: what it is, why anyone wants it,
+ *  a sign it works, who does what, the business, and what happens at the table. Every part is optional: a page
+ *  with less to say shows less. In `business.text`, a figure between two asterisks pairs (**$100**) is shown in gold. */
+export type Story = {
+  /** the name the builder goes by, where it is not their first name (a Samuel who goes by "Sam") */
+  goes_by?: string | null
+  line?: string | null
+  why?: string | null
+  proof?: {
+    says: string
+    /** two or three amounts drawn to scale, the last one the venture's own (gold) */
+    bars?: { label: string; value: number; text: string }[] | null
+    /** or one figure a stranger understands at once */
+    figure?: { value: string; label: string } | null
+    note?: string | null
+  } | null
+  steps_title?: string | null
+  /** in order; `decision` marks the step where a person's judgment decides, with the reason it stays with them */
+  steps?: { who: 'ai' | 'person' | 'tool'; text: string; decision?: boolean; why?: string | null }[] | null
+  business?: { text: string; note?: string | null } | null
+  table?: { text: string; takes?: string | null } | null
+  /** one thing the builder learned, told from their own weekly reflections */
+  learned?: string | null
+  /** one sentence on what they gave the class, from the Class Board's Spark entries; shown after what Spark is */
+  gave?: string | null
+}
+
 export type Venture = {
   n: number; code: string; round: 1 | 2; name: string | null; builder: string | null; partners: string | null
+  /** The page written for guests. Absent until it is loaded; the page then shows the name, the builder and the buttons only. */
+  story?: Story | null
+  /** the builder's Spark on the Class Board when the page's content was loaded */
+  spark?: number | null
   objective: string | null; job: string | null; job_time: string | null; video: string | null
   cx_url: string | null; cx_text: string | null; photo: string | null; pitching: boolean; pitch_order: number | null
   /** This builder audits the course: the venture takes feedback, not money, and is never in the final pitches. */
@@ -15,7 +46,9 @@ export type Venture = {
 }
 export type Round = { round: number; label: string; opens_at: string | null; closes_at: string | null; open: boolean }
 // students_by_link: the host's one setting. When true, a student's account opens only from their own link.
-export type Guide = { ok: true; now: string; updated_at: string | null; rounds: Round[]; ventures: Venture[]; students_by_link?: boolean }
+export type Guide = { ok: true; now: string; updated_at: string | null; rounds: Round[]; ventures: Venture[]; students_by_link?: boolean
+  /** the class's lowest and highest Spark. Carried so a comparison can be switched on in one place; the page does not draw it today. */
+  spark_class?: { low: number; high: number; median?: number } | null }
 export type Person = { name: string; role: 'student' | 'guest' | 'judge'; venture: number | null; walk_round: number | null; has_email?: boolean }
 export type Bet = { venture: number; round: number; amount: number; reason: string; followup: boolean; contact: string | null; at: string }
 export type AccountRound = Round & { money: number; spent: number; left: number; top_cap: number; other_cap: number }
