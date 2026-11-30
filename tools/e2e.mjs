@@ -118,6 +118,8 @@ try {
   await page.getByTestId('back-it').click()
   await page.getByTestId('invest').waitFor()
   check(/22:|21:/.test(await page.getByTestId('invest').innerText()), 'the countdown is on the invest screen')
+  check((await text(page, 'purse')) === 'Your round two $1,000,000 left of $1M Up to $500K on one venture, $250K on each of the others' && (await text(page, 'amount-line')) === 'Up to $500,000 on this one',
+    'a student always sees what is left in the round they walk and the rule in their own numbers: $1M, $500K on one, $250K on each of the others', await text(page, 'purse'))
   await keys(page, ['6', '0', '0', '000'])
   check((await text(page, 'amount-line')).includes('The most on one venture is $500,000') && await page.getByTestId('next').isDisabled(), 'over half the round: refused on the screen with the rule named', await text(page, 'amount-line'))
   for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Delete a digit' }).click()
@@ -127,12 +129,28 @@ try {
   await page.getByTestId('why').fill('nice demo')
   check(await page.getByTestId('send').isDisabled(), 'a two-word reason cannot be sent')
   await page.getByTestId('why').fill('Clear on cost and on where a person decides')
+  check(/Saved the moment you send it/.test(await text(page, 'saved-note')), 'before sending, the screen says the bet is saved the moment it is sent')
   await page.getByTestId('followup').click()
   check(await page.getByTestId('send').isEnabled(), 'a student can ask to follow up without typing a contact (their email is on file)')
   await page.getByTestId('send').click()
   await page.getByTestId('done-title').waitFor()
   await page.getByText('$500,000 left in round two').waitFor({ timeout: 5000 }).catch(() => {})   // the balance counts down to it
   check((await text(page, 'done-title')).includes('$500,000') && (await page.getByTestId('invest').innerText()).includes('$500,000 left in round two'), 'the bet lands: $500,000 in, $500,000 left', (await page.getByTestId('invest').innerText()).replace(/\s+/g, ' ').slice(0, 90))
+  // saved the moment it is sent: the same phone closed and opened again, and a second phone by the same link, both show it
+  check(/^Saved\. Close the app and it is still here$/.test(await text(page, 'saved')), 'the receipt says the bet is saved, and that closing the app loses nothing', await text(page, 'saved'))
+  {
+    const reopened = await fresh(await ctx.storageState())
+    await reopened.page.goto(`${root}#/venture/4`)
+    const stillThere = await reopened.page.getByText('You backed it with $500,000.').waitFor({ timeout: 15000 }).then(() => true, () => false)
+    await reopened.ctx.close()
+    const other = await fresh()
+    await other.page.goto(`${root}#/me/${STU}`)
+    await other.page.getByTestId('ventures').locator('li').first().waitFor()
+    await other.page.goto(`${root}#/account`); await other.page.getByText('left of').first().waitFor()
+    const elsewhere = (await other.page.locator('main').innerText()).replace(/\s+/g, ' ')
+    await other.ctx.close()
+    check(stillThere && elsewhere.includes('$500,000') && elsewhere.includes('Clear on cost and on where a person decides'), 'a bet that was sent survives closing the phone and coming back, and a second phone opened by the same link shows it too')
+  }
 
   // ---------- leave in the middle of the next bet, come back
   await page.getByTestId('another').click()
@@ -196,6 +214,8 @@ try {
   await page.getByTestId('live-left').waitFor({ timeout: 8000 }).catch(() => {})
   check((await text(page, 'live-head')).startsWith('$500,000 left in round one'), 'door sign (code in capitals) and a name: a guest with $500,000 for the round', await text(page, 'live-head'))
   await page.locator('[data-n="3"]').click(); await page.getByTestId('back-it').click()
+  check((await text(page, 'purse')) === 'Your round one $500,000 left of $500K Up to $250K on one venture, $125K on each of the others',
+    'a guest sees their own numbers: $500K for the round, $250K on one, $125K on each of the others', await text(page, 'purse'))
   await page.getByRole('button', { name: '$125K' }).click(); await page.getByTestId('next').click()
   await page.getByTestId('why').fill('Solved a real problem live')
   await page.getByTestId('followup').click()
@@ -210,7 +230,7 @@ try {
   await page.getByTestId('join').click()
   await page.getByTestId('invest').waitFor()
   await page.getByTestId('amount-line').waitFor()
-  check((await text(page, 'amount-line')).includes('$375,000 left'), 'a table card on a second browser plus the same name is the same account, and it carries on to the bet', await text(page, 'amount-line'))
+  check((await text(page, 'purse')).includes('$375,000 left of $500K'), 'a table card on a second browser plus the same name is the same account, and it carries on to the bet', await text(page, 'purse'))
   await ctx.close()
 
   // ---------- who can be a student: the host's one setting, off or on
@@ -343,8 +363,8 @@ try {
   check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'the one password, typed at the first screen, asks for a name, as the scanned door sign does')
   await page.getByTestId('just-looking').click()
   check(await page.getByLabel('Your full name').waitFor({ state: 'hidden', timeout: 8000 }).then(() => true, () => false), 'someone who only came to read can close the name step and read the guide')
-  const getIn = await contrast(page.getByRole('button', { name: /Get your/ }))
-  check(getIn >= 4.5, 'the "Get your $1M" button in the top bar can be read', `contrast ${getIn.toFixed(1)} to 1`)
+  const getIn = await contrast(page.getByRole('button', { name: 'Start backing', exact: true }))
+  check(getIn >= 4.5 && (await page.getByText(/Get your \$1M/).count()) === 0, 'the button for someone with no name yet says "Start backing" (no promise of money) and can be read', `contrast ${getIn.toFixed(1)} to 1`)
   const withPw = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
   check(!/backed it with|\$4,000,000|\$125K/.test(withPw), 'with only the password: the guide, and nobody\'s bets or totals')
   await ctx.close()

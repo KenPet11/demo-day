@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
@@ -7,6 +7,29 @@ import { go } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
 type Filter = 0 | 1 | 2 | 3
+
+/** A venture's objective on its card: whole when it fits in three lines; when it does not, "Show more" opens it in place.
+ *  Never a sentence that ends in dots with no way to read the rest (her word, 2026-11-30). */
+function Objective({ text, onOpen }: { text: string; onOpen: () => void }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  const [open, setOpen] = useState(false)
+  const [cut, setCut] = useState(false)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || open) return
+    const check = () => setCut(el.scrollHeight > el.clientHeight + 1)
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [text, open])
+  return (
+    <div className="pb-4 pl-[3.375rem]">
+      <p ref={ref} onClick={onOpen} className={cn('cursor-pointer text-small leading-relaxed text-ink-muted [overflow-wrap:anywhere]', !open && 'line-clamp-3')} data-testid="card-objective">{text}</p>
+      {(cut || open) && <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-1 py-1 text-small font-medium text-money" data-testid="show-more">{open ? 'Show less' : 'Show more'}</button>}
+    </div>
+  )
+}
 
 export function GuideScreen() {
   const { guide, account, offline } = useStore()
@@ -37,10 +60,12 @@ export function GuideScreen() {
   const me = account?.person
   const own = me?.role === 'student' && me.venture ? ventures.find((v) => v.n === me.venture) : null
   const purse = (r: number) => account?.rounds.find((x) => x.round === r)?.money ?? 0
+  // the rule in this person's own numbers, as the database sent them: the one big bet and every other bet
+  const rule = (r: number) => { const x = account?.rounds.find((y) => y.round === r); return x && x.top_cap > 0 ? ` At most ${usdShort(x.top_cap)} on one venture and ${usdShort(x.other_cap)} on each of the others.` : '' }
   const yours = !account || everOpened ? null
     : judge ? (share > 0 ? `Your ${usdShort(share)} is for the pitches, after both rounds. When you visit a venture, open its page to leave the builder a note.` : null)
-    : own ? `Venture ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.`
-    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round.`
+    : own ? `Venture ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.${rule(3 - own.round)}`
+    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round.${rule(1)}`
     : null
   // no clock times on any screen: the day's times may move (her word, 2026-11-30). The countdown is the clock.
   const tabs: { id: Filter; label: string }[] = [
@@ -106,7 +131,7 @@ export function GuideScreen() {
           const bet = bets.get(v.n)
           return (
             <li key={v.n} className="border-b border-line">
-              <button onClick={() => go(`venture/${v.n}`)} data-n={v.n} className="group flex w-full items-start gap-3.5 py-4 text-left">
+              <button onClick={() => go(`venture/${v.n}`)} data-n={v.n} className={cn('group flex w-full items-start gap-3.5 pt-4 text-left', v.objective ? 'pb-2' : 'pb-4')}>
                 <span className="num w-10 shrink-0 pt-0.5 text-[1.75rem] font-semibold leading-none text-money">{pad2(v.n)}</span>
                 <Face src={v.photo} name={v.builder} className="mt-0.5 size-11 text-small" />
                 <span className="min-w-0 flex-1">
@@ -115,10 +140,10 @@ export function GuideScreen() {
                     {(v.pitching || filter === 0) && <span className="shrink-0 text-micro text-ink-muted">{v.pitching ? 'Pitching' : `Round ${v.round === 1 ? 'one' : 'two'}`}</span>}
                   </span>
                   <span className="mt-0.5 block truncate text-small text-ink-soft">{v.builder}</span>
-                  {v.objective && <span className="mt-1.5 line-clamp-2 text-small text-ink-muted">{v.objective}</span>}
                   {bet ? <span className="num mt-2 inline-block rounded-pill bg-money-wash px-2.5 py-0.5 text-micro font-semibold text-money">You backed it with {usdShort(bet)}</span> : null}
                 </span>
               </button>
+              {v.objective && <Objective text={v.objective} onOpen={() => go(`venture/${v.n}`)} />}
             </li>
           )
         })}

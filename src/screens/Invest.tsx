@@ -168,12 +168,28 @@ export function InvestScreen({ n }: { n: number }) {
       </div>
     </div>
   )
+  // What this person holds in this round, and the rule in their own numbers. Every figure is the database's (the
+  // account it sent), never a number typed here: a guest's round is not a student's, and a judge's share has no cap.
+  const purse = round && round.money > 0 ? (
+    <div className="mt-3 border-y-[1.5px] border-pad-line py-2.5 text-small" data-testid="purse">
+      <p className="flex items-baseline justify-between gap-3">
+        <span className="text-pad-muted">{L.judge ? 'Your share, for the pitches' : `Your round ${roundWord(L.round)}`}</span>
+        <span className="num text-pad-muted"><span className="font-semibold text-pad-ink">{usd(L.left)}</span> left of {usdShort(round.money)}</span>
+      </p>
+      <p className="mt-1 text-pad-muted" data-testid="purse-rule">
+        {L.judge ? 'Any amount, on any venture that pitches'
+          : L.bigElsewhere ? `Your one big bet is placed, so up to ${usdShort(round.other_cap)} on this one`
+          : `Up to ${usdShort(round.top_cap)} on one venture, ${usdShort(round.other_cap)} on each of the others`}
+      </p>
+    </div>
+  ) : null
 
   return (
     <div className="pad fixed inset-0 z-40 overflow-y-auto bg-pad-bg text-pad-ink" data-testid="invest" data-step={step}>
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-[max(env(safe-area-inset-bottom),24px)] pt-3">
         {step !== 'done' && header}
         {step !== 'done' && who}
+        {step !== 'done' && purse}
 
         {step === 'amount' && (
           <>
@@ -243,6 +259,7 @@ export function InvestScreen({ n }: { n: number }) {
             <button disabled={!canSend} onClick={() => send(amount)} className={CTA} data-testid="send">
               {busy ? 'Placing it' : `Back ${(venture.name ?? '').length <= 18 ? venture.name : 'it'} with ${usdShort(amount)}`}
             </button>
+            <p className="mt-2.5 text-center text-small text-pad-muted" data-testid="saved-note">Saved the moment you send it, and yours to change until the round locks</p>
           </>
         )}
 
@@ -262,7 +279,8 @@ export function InvestScreen({ n }: { n: number }) {
                 <h1 className="display mt-7 text-title text-pad-ink" data-testid="done-title">Your money is back from {venture.name}.</h1>
               )}
               {placed.amount > 0 && reason.trim() && <p className="mt-4 max-w-[30ch] text-body text-pad-muted [text-wrap:balance]">“{reason.trim()}”</p>}
-              <p className="mt-6 text-lead text-pad-muted">
+              <p className="mt-4 text-small font-semibold text-pad-ink" data-testid="saved">{placed.amount > 0 ? 'Saved. Close the app and it is still here' : 'Saved'}</p>
+              <p className="mt-3 text-lead text-pad-muted">
                 {placed.count > 0 && !L.judge ? (placed.count < 3 ? `${placed.count} of 3 backed. ` : `${placed.count} backed. `) : ''}<span className="num font-semibold text-pad-ink">{usd(leftShown)}</span> left{L.round === 3 ? ' of your share' : ` in round ${roundWord(L.round)}`}.
               </p>
             </div>

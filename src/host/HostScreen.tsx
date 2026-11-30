@@ -70,7 +70,7 @@ function onBoard(s: HostState, now: number): string {
   if (scene === 'lineup') return 'Who pitches'
   if (scene === 'awards') {
     const cur = s.prizes.current
-    if (!cur) return 'The awards title'
+    if (!cur) return 'The three prizes, sealed'
     if (cur === 'all') return 'All the winners'
     const p = s.prizes.prizes.find((x) => x.key === cur)
     return `${PRIZES[cur].title}, ${p?.status === 'revealed' ? 'winner showing' : 'winner held back'}`

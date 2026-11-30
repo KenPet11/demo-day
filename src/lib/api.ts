@@ -6,6 +6,12 @@ export type Venture = {
   cx_url: string | null; cx_text: string | null; photo: string | null; pitching: boolean; pitch_order: number | null
   /** This builder audits the course: the venture takes feedback, not money, and is never in the final pitches. */
   feedback_only?: boolean
+  /** The builder's LinkedIn profile, from the class roster: their name links to it. */
+  linkedin?: string | null
+  /** A frame of their pitch video, served like the faces: a signed address that only the guide hands out. */
+  thumb?: string | null
+  /** Their venture canvas in their own words, each part a whole sentence of theirs: a part they did not write is absent. */
+  canvas?: { customer?: string | null; job?: string | null; pays?: string | null } | null
 }
 export type Round = { round: number; label: string; opens_at: string | null; closes_at: string | null; open: boolean }
 // students_by_link: the host's one setting. When true, a student's account opens only from their own link.

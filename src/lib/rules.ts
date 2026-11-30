@@ -39,7 +39,8 @@ export function standing(account: Account | null, venture: Venture, now: number,
 /** What the line under the amount says, and whether the amount can go through. */
 export function judgeAmount(amount: number, L: Limits): { ok: boolean; text: string } {
   const of = L.judge ? 'of your share' : 'this round'   // a judge holds a share, not a round
-  if (amount <= 0) return { ok: false, text: `${usd(L.left)} left ${of}` }
+  // nothing typed yet: the most this venture can take from this person right now (what they hold is on the line above the pad)
+  if (amount <= 0) return { ok: false, text: L.max > 0 ? `Up to ${usd(L.max)} on this one` : L.judge ? 'All of your share is placed' : 'All your money for this round is placed' }
   // say the limit that actually binds: the cap when it is the smaller one, what is left when that is
   if (amount > L.max && L.left <= 0) return { ok: false, text: L.judge ? 'All of your share is placed.' : 'All your money for this round is placed.' }
   if (amount > L.max && L.left <= L.cap) return { ok: false, text: `You only have ${usd(L.left)} left ${of}.` }

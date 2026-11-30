@@ -1,6 +1,7 @@
 // photos: the host uploads one builder's picture. It is stored in the private bucket "faces" under a
 // random name, and the venture gets a signed address that stops working after `days` days.
-// The caller must send the host key; nothing here is reachable without it.
+// kind "face" (the default) is the builder's face; kind "thumb" is the picture of their pitch video.
+// remove: true takes a venture's pitch picture down. The caller must send the host key; nothing here is reachable without it.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -14,19 +15,26 @@ const json = (body: unknown, status = 200) =>
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { host, code, image_b64, days } = await req.json();
+    const { host, code, image_b64, days, kind, remove } = await req.json();
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const check = await admin.rpc("host_ok", { p_host: host ?? "" });
     if (check.error) return json({ ok: false, code: "check", message: check.error.message }, 500);
     if (!check.data) return json({ ok: false, code: "host", message: "Host only." }, 403);
-    if (!code || !image_b64) return json({ ok: false, code: "input", message: "code and image_b64 are required." }, 400);
+    const thumb = kind === "thumb";
+    if (!code || (!image_b64 && !(thumb && remove))) return json({ ok: false, code: "input", message: "code and image_b64 are required." }, 400);
 
-    const prefix = String(code).toLowerCase().replace(/[^a-z0-9]/g, "");
+    const base = String(code).toLowerCase().replace(/[^a-z0-9]/g, "");
+    const prefix = thumb ? `thumb-${base}` : base;
     const bucket = admin.storage.from("faces");
-    // remove this venture's earlier picture, so an old signed address stops working
+    // remove this venture's earlier picture of this kind, so an old signed address stops working
     const old = await bucket.list("", { search: prefix + "-" });
     const stale = (old.data ?? []).filter((o) => o.name.startsWith(prefix + "-")).map((o) => o.name);
     if (stale.length) await bucket.remove(stale);
+    if (thumb && remove) {
+      const gone = await admin.rpc("host_thumb", { p_host: host, p_code: code, p_path: "", p_url: "" });
+      if (gone.error) return json({ ok: false, code: "record", message: gone.error.message }, 500);
+      return json({ ok: true, removed: stale.length });
+    }
 
     const bytes = Uint8Array.from(atob(image_b64), (c) => c.charCodeAt(0));
     const path = `${prefix}-${crypto.randomUUID()}.jpg`;
@@ -34,7 +42,7 @@ Deno.serve(async (req: Request) => {
     if (up.error) return json({ ok: false, code: "upload", message: up.error.message }, 500);
     const signed = await bucket.createSignedUrl(path, 60 * 60 * 24 * (Number(days) || 10));
     if (signed.error) return json({ ok: false, code: "sign", message: signed.error.message }, 500);
-    const rec = await admin.rpc("host_photo", { p_host: host, p_code: code, p_path: path, p_url: signed.data.signedUrl });
+    const rec = await admin.rpc(thumb ? "host_thumb" : "host_photo", { p_host: host, p_code: code, p_path: path, p_url: signed.data.signedUrl });
     if (rec.error) return json({ ok: false, code: "record", message: rec.error.message }, 500);
     return json({ ok: true, path, removed: stale.length });
   } catch (e) {

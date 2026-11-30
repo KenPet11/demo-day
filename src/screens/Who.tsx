@@ -92,7 +92,7 @@ export function Who() {
                   <Button type="submit" data-testid="join" disabled={busy || name.trim().length < 2} className="h-13 w-full rounded-control bg-cta text-lead font-semibold text-cta-ink hover:bg-cta-press">
                     {busy ? 'Setting up' : 'Start backing ventures'}
                   </Button>
-                  <p className="text-small text-ink-muted">You hold $1,000,000 in play money: $500,000 for each round.</p>
+                  <p className="text-small text-ink-muted">You get $1,000,000 in builder credits, which is play money: $500,000 for each round.</p>
                   <button type="button" onClick={() => askWho(false)} data-testid="just-looking" className="h-11 w-full text-small text-ink-muted underline underline-offset-4">Just looking for now</button>
                 </form>
               ) : (

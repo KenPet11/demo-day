@@ -26,6 +26,26 @@ function inline(text: string, key: string): ReactNode[] {
   return out
 }
 
+/** Markdown marks off, for a line that is shown as plain words. */
+const bare = (s: string) => s.replace(/\r/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/`([^`]+)`/g, '$1')
+  .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '').replace(/\s+/g, ' ').trim()
+
+/** The first whole sentence of a builder's text, in their words. A full stop inside a file name or a number does not end it. */
+export function firstSentence(text: string): string {
+  const s = bare(text)
+  const m = /[.!?](?=\s+["'“‘(]?[A-Z])/.exec(s)
+  return m ? s.slice(0, m.index + 1) : s
+}
+
+/** How long the live job takes, as the builder put it ("about 4 minutes"), found in their own sentence; null if they gave no figure. */
+export function runTime(text: string | null): string | null {
+  if (!text) return null
+  const m = /(?:(about|around|roughly|under|over|less than|nearly|approximately)\s+)?(\d+(?:\.\d+)?(?:\s*(?:to|-|–)\s*\d+(?:\.\d+)?)?)\s*(minutes?|mins?|seconds?|secs?|hours?)\b/i.exec(bare(text))
+  if (!m) return null
+  const unit = m[3].toLowerCase().replace(/^mins?$/, 'minutes').replace(/^secs?$/, 'seconds')
+  return `${m[1] ? m[1].toLowerCase() + ' ' : ''}${m[2].replace(/\s*(?:-|–)\s*/, ' to ')} ${unit}`
+}
+
 export function Markdown({ text, className }: { text: string; className?: string }) {
   const blocks: ReactNode[] = []
   const lines = text.replace(/\r/g, '').split('\n')
