@@ -61,6 +61,7 @@ const shot = async (page, name) => {
 }
 const scene = (page, want) => page.locator(`[data-testid="board"][data-scene="${want}"]`).waitFor({ timeout: 10000 })
 // the winner's name as the room reads it: it may stand on two or three lines
+const underOn = async (page) => (await page.locator('[data-testid=board-reveal] .aw-by').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
 const winnerOn = async (page) => (await page.locator('[data-testid=board-reveal] [data-testid=board-winner]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
 const tab = async (page, id) => { await page.locator(`[data-tab="${id}"]`).click(); await sleep(250) }
 const twice = async (page, first, second) => { await page.getByRole('button', { name: first }).click(); await page.getByRole('button', { name: second }).click() }
@@ -353,13 +354,13 @@ try {
   await hostPage.getByTestId('reveal-cx').click()
   await board.getByTestId('board-reveal').waitFor({ timeout: 10000 })
   const cxFigure = await board.waitForFunction(() => document.querySelector('[data-testid=board-figure]')?.innerText.replace(/\s+/g, ' ').trim() === '2 votes', null, { timeout: 15000 }).then(() => true, () => false)
-  check((await winnerOn(board)) === byN[5].name && cxFigure, 'Best customer experience: with no winner entered by hand, the reveal takes the winner from the app\'s count', `${await winnerOn(board)} / ${(await board.getByTestId('board-figure').innerText().catch(() => '')).replace(/\s+/g, ' ')}`)
+  check((await winnerOn(board)) === byN[5].builder && (await underOn(board)) === byN[5].name && cxFigure, 'Best customer experience: with no winner entered by hand, the reveal takes the winner from the app\'s count; the builder\'s name is large and the venture\'s name is under it', `${await winnerOn(board)} / ${(await board.getByTestId('board-figure').innerText().catch(() => '')).replace(/\s+/g, ' ')}`)
   await sleep(2400); await shot(board, 'board-12-cx'); await phone.getByTestId('board-reveal').waitFor({ timeout: 10000 }); await sleep(2400); await shot(phone, 'phone-board-12-cx')
   await hostPage.getByTestId('name-spark').click()
   await board.getByTestId('board-prize').waitFor({ timeout: 10000 })
   await hostPage.getByTestId('reveal-spark').click()
   await board.locator('.aw-words .aw-tab', { hasText: 'Most Spark points' }).waitFor({ timeout: 15000 })
-  check((await winnerOn(board)) === byN[12].builder && (await board.locator('.aw-words .aw-by').innerText()).includes(byN[12].name), 'Most Spark points: the builder is the name in lights, their venture under it', await winnerOn(board))
+  check((await winnerOn(board)) === byN[12].builder && (await underOn(board)) === byN[12].name, 'Most Spark points: the same order, the builder\'s name large and the venture\'s name under it', await winnerOn(board))
   await sleep(2400); await shot(board, 'board-13-spark')
   await hostPage.getByTestId('name-judgment').click()
   await board.locator('.aw-top .aw-tab', { hasText: 'Best AI Native Judgment' }).waitFor({ timeout: 10000 }); await board.getByTestId('board-prize').waitFor({ timeout: 10000 }); await sleep(900); await shot(board, 'board-14-judgment-named')
@@ -372,17 +373,19 @@ try {
   const darkened = await board.evaluate(() => document.querySelectorAll('.aw-tile.out').length)
   check(lightsOut && darkened > 0, 'revealing the top prize first puts the lights out across the class', `${darkened} faces dark 1.5 seconds in`)
   await board.getByTestId('board-reveal').waitFor({ timeout: 15000 })
-  await board.waitForFunction((want) => (document.querySelector('[data-testid=board-reveal] [data-testid=board-winner]')?.innerText ?? '').replace(/\s+/g, ' ').trim() === want, byN[lineup[1]].name, { timeout: 15000 }).catch(() => {})
+  await board.waitForFunction((want) => (document.querySelector('[data-testid=board-reveal] [data-testid=board-winner]')?.innerText ?? '').replace(/\s+/g, ' ').trim() === want, byN[lineup[1]].builder, { timeout: 15000 }).catch(() => {})
   const sizes = await board.evaluate(() => { const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize); return { winner: px('[data-testid=board-reveal] [data-testid=board-winner]'), prize: px('.aw-words .aw-tab') } })
-  check((await winnerOn(board)) === byN[lineup[1]].name && sizes.winner > sizes.prize * 1.5, 'then the winner takes the screen, and the name of the winner is the biggest thing on the board', JSON.stringify(sizes))
+  check((await winnerOn(board)) === byN[lineup[1]].builder && (await underOn(board)) === byN[lineup[1]].name && sizes.winner > sizes.prize * 1.5, 'then the winner takes the screen: the builder\'s name is the biggest thing on the board, the venture\'s name under it', JSON.stringify(sizes))
   const totals = (await hostRpc('host_totals')).ventures
   const sent = await rpc('board', { p_key: door })
   const won = sent.awards.prizes[2].winners
   check(totals[0].n === lineup[1] && won.length === 1 && won[0].n === lineup[1] && won[0].total === totals[0].total && (JSON.stringify(sent).match(/"total"/g) ?? []).length === 1,
     'Best AI Native Judgment: the most money, the room\'s and the judges\' together, and only the winner\'s total leaves the database', `venture ${won[0].n}: $${won[0].total.toLocaleString('en-US')} ($${won[0].room.toLocaleString('en-US')} room + $${won[0].judges.toLocaleString('en-US')} judges); the room alone had venture 3 ahead`)
-  const figureWant = `$${won[0].total.toLocaleString('en-US')} builder credits`
+  const figureWant = `$${won[0].total.toLocaleString('en-US')}`
   const figureOk = await board.waitForFunction((want) => (document.querySelector('[data-testid=board-figure]')?.innerText ?? '').replace(/\s+/g, ' ').trim() === want, figureWant, { timeout: 15000 }).then(() => true, () => false)
-  check(figureOk, 'the one figure on the board is the winner\'s own total, counted up to what the database sent', `${(await board.getByTestId('board-figure').innerText().catch(() => '')).replace(/\s+/g, ' ')} / wanted ${figureWant}`)
+  const awardsWords = await board.getByTestId('board-awards').innerText()
+  check(!/built by|builder of|builder credits/i.test(awardsWords), 'the awards say two names and a dollar amount: no "Built by", no "Builder of", no "builder credits"', awardsWords.replace(/\s+/g, ' ').slice(0, 160))
+  check(figureOk, 'the one figure on the board is the winner\'s own total, the dollar amount alone, counted up to what the database sent', `${(await board.getByTestId('board-figure').innerText().catch(() => '')).replace(/\s+/g, ' ')} / wanted ${figureWant}`)
   await sleep(1200); await shot(board, 'board-15-judgment'); await phone.getByTestId('board-reveal').waitFor({ timeout: 15000 }); await sleep(2400); await shot(phone, 'phone-board-15-judgment'); await shot(hostPage, 'host-10-awards-out')
   await hostPage.getByTestId('awards-all').click()
   await board.getByTestId('board-all').waitFor({ timeout: 10000 })

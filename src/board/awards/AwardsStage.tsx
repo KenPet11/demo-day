@@ -48,10 +48,10 @@ function shuffled<T>(list: T[]): T[] {
 const same = (c: Card, w: Winner) => (w.n != null && c.n != null ? c.n === w.n : w.n == null && c.n == null && c.name === w.name)
 const idOf = (c: Card) => (c.n != null ? `#${c.n}` : c.name)
 
-/** How a winner reads for each prize: who is big, what sits under them. Most Spark points is a person's prize. */
-function winnerLines(prize: PrizeKey, w: Winner): { main: string; sub: string | null } {
-  if (prize === 'spark') return { main: w.builder ?? w.name, sub: w.builder ? `Builder of ${w.name}` : null }
-  return { main: w.name, sub: w.builder ? `Built by ${w.builder}` : null }
+/** How a winner reads, the same on every prize: the builder's name large, the venture's name under it, and nothing
+ *  else (no "Built by", no "Builder of"; her word, 2026-11-30). A classmate with no venture is one name. */
+function winnerLines(w: Winner): { main: string; sub: string | null } {
+  return { main: w.builder ?? w.name, sub: w.builder ? w.name : null }
 }
 
 function Face({ card }: { card: Pick<Card, 'photo' | 'name' | 'builder'> }) {
@@ -149,7 +149,8 @@ function parseDetail(detail?: string): { n: number; unit: string } | null {
 
 /** What a prize's figure says: the money the top prize's winner raised, or the count the host typed for the other two. */
 function figureOf(prize: PrizeKey, w: Winner, detail?: string): { n: number | null; money: boolean; unit: string } | null {
-  if (prize === 'judgment') return w.total !== undefined ? { n: w.total, money: true, unit: 'builder credits' } : null
+  // the top prize is the dollar amount alone: the awards never say "builder credits" (her word, 2026-11-30)
+  if (prize === 'judgment') return w.total !== undefined ? { n: w.total, money: true, unit: '' } : null
   const counted = parseDetail(detail)
   if (counted) return { n: counted.n, money: false, unit: counted.unit }
   return detail?.trim() ? { n: null, money: false, unit: detail.trim() } : null
@@ -163,7 +164,7 @@ function Figure({ prize, w, detail, on, each }: { prize: PrizeKey; w: Winner; de
   return (
     <div className={cn('aw-figure', on && 'in')} data-testid="board-figure">
       {f.n !== null && <p className="aw-fig">{f.money ? usd(v) : v.toLocaleString('en-US')}</p>}
-      <p className={cn('aw-unit', f.n === null && 'lone')}>{f.unit}{each && f.money ? ' each' : ''}</p>
+      {(f.unit || (each && f.money)) && <p className={cn('aw-unit', f.n === null && 'lone')}>{f.money ? 'each' : f.unit}</p>}
     </div>
   )
 }
@@ -216,7 +217,7 @@ function wallSpots(n: number, s: Shape): Spot[] {
 // ------------------------------------------------------------------------------------------------ one winner
 /** One winner: the face fills one side of the frame, the name the other, as big as it goes. */
 function Solo({ prize, w, detail, s, from, step }: { prize: PrizeKey; w: Winner; detail?: string; s: Shape; from: Spot | null; step: number }) {
-  const { main, sub } = winnerLines(prize, w)
+  const { main, sub } = winnerLines(w)
   return (
     <div className="aw-hero" data-testid="board-reveal">
       <Cut x={s.px} y={s.py} />
@@ -225,7 +226,7 @@ function Solo({ prize, w, detail, s, from, step }: { prize: PrizeKey; w: Winner;
         <p className="aw-tab">{PRIZES[prize].title}</p>
         <Name text={main} col={s.col} caps={SOLO_CAPS} />
         <span className="aw-rule" />
-        {sub && <p className="aw-by">{sub}</p>}
+        {sub && <p className="aw-by" style={sub.length > 30 ? { fontSize: U(2.9) } : undefined}>{sub}</p>}
         <Figure prize={prize} w={w} detail={detail} on={step >= 8} />
       </div>
     </div>
@@ -244,7 +245,7 @@ function Tie({ prize, winners, detail, s, from, step }: { prize: PrizeKey; winne
   const y = s.tall ? 31 : 12.3 + d / 2
   const colW = s.W / k - 5
   // every name at one size, the size the longest of them needs, and every name block as tall as the tallest
-  const mains = winners.map((w) => winnerLines(prize, w).main)
+  const mains = winners.map((w) => winnerLines(w).main)
   const size = Math.min(...mains.map((t) => fitName(t, colW, TIE_CAPS).size))
   const caps = useMemo(() => [size, size, size] as const, [size])
   const rows = Math.max(...mains.map((t) => linesAt(t, colW, size).length))
@@ -253,7 +254,7 @@ function Tie({ prize, winners, detail, s, from, step }: { prize: PrizeKey; winne
       <Cut x={s.W / 2} y={y} />
       {winners.map((w, i) => {
         const x = (s.W * (i + 0.5)) / k
-        const { main, sub } = winnerLines(prize, w)
+        const { main, sub } = winnerLines(w)
         return (
           <div key={i}>
             <Portrait card={w} x={x} y={y} d={d} from={from[i]} />
@@ -276,10 +277,15 @@ function All({ prizes, s }: { prizes: Prize[]; s: Shape }) {
   const out = prizes.filter((p) => p.status === 'revealed' && (p.winners?.length ?? 0) > 0)
   const n = Math.max(out.length, 1)
   const colW = s.tall ? 30 : 27
-  const names = out.map((p) => p.winners!.map((w) => winnerLines(p.key, w).main).join(' and '))
+  const names = out.map((p) => p.winners!.map((w) => winnerLines(w).main).join(' and '))
   // every name at one size, the size the longest of them needs, and every name block as tall as the tallest
   const size = Math.min(...names.map((t) => fitName(t, colW, ALL_CAPS).size), ALL_CAPS[0])
   const rows = Math.max(...names.map((t) => linesAt(t, colW, size).length), 1)
+  // the venture's name under the builder's: one size for every column, small enough that the longest takes two lines at most
+  const subs = out.map((p) => (p.winners!.length === 1 ? winnerLines(p.winners![0]).sub : null))
+  const longest = Math.max(0, ...subs.map((t) => t?.length ?? 0))
+  const subSize = Math.max(2.1, Math.min(2.7, (colW * 2) / (Math.max(longest, 1) * 0.55)))
+  const subRows = longest * subSize * 0.5 > colW ? 2 : 1
   return (
     <div className="aw-all" data-testid="board-all">
       {out.map((p, i) => {
@@ -287,9 +293,8 @@ function All({ prizes, s }: { prizes: Prize[]; s: Shape }) {
         const d = (s.tall ? 17 : 19) / Math.sqrt(ws.length)
         const cx = s.tall ? 12.5 : s.W / 2 + (i - (n - 1) / 2) * 32
         // level with the header's margin on the left, and lower when the names are short so the block sits mid-frame
-        const cy = s.tall ? 14 + ((s.H - 14) * (i + 0.5)) / n : 19.6 + (3 - rows) * 1.3
+        const cy = s.tall ? 14 + ((s.H - 14) * (i + 0.5)) / n : 19.6 + (3 - rows) * 1.3 - (subRows - 1) * 0.9
         const late = i * 260
-        const sub = ws.length === 1 ? winnerLines(p.key, ws[0]).sub : null
         const f = figureOf(p.key, ws[0], p.detail)
         const words: CSSProperties = s.tall
           ? { left: U(24), width: U(colW), top: U(cy - 9.5), animationDelay: `${late + 150}ms` }
@@ -299,7 +304,7 @@ function All({ prizes, s }: { prizes: Prize[]; s: Shape }) {
             {ws.map((w, k) => <Portrait key={k} card={w} x={cx + (k - (ws.length - 1) / 2) * d * 0.8} y={cy} d={d} className="pop" late={late} />)}
             <div className="aw-colwords" style={words}>
               <h2 className="aw-allname" style={{ fontSize: U(size), minHeight: s.tall ? undefined : `${(rows * 1.04).toFixed(2)}em` }} data-testid="board-winner">{linesAt(names[i], colW, size).map((l, k) => <span key={k}>{l}</span>)}</h2>
-              <p className="aw-by">{sub ?? ' '}</p>
+              <p className="aw-by" style={{ fontSize: U(subSize), minHeight: s.tall ? undefined : `${(subRows * 1.15).toFixed(2)}em` }}>{subs[i] ?? '\u00a0'}</p>
               <p className="aw-coltab"><span className="aw-tab quiet">{PRIZES[p.key].title}</span></p>
               {f && <p className="aw-allfig">{f.n === null ? f.unit : f.money ? usd(f.n) : `${f.n.toLocaleString('en-US')} ${f.unit}`}</p>}
             </div>
