@@ -1,0 +1,131 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "./theme/looks/board.css";
+@import "./theme/looks/cash.css";
+@import "./theme/looks/daylight.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* The app's own tokens (set by a look file) become Tailwind utilities: bg-surface, text-ink-muted, text-money ... */
+@theme inline {
+  --font-sans: var(--font-text);
+  --font-display: var(--font-display);
+  --font-num: var(--font-num);
+  --font-mono: var(--font-code);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-raise: var(--raise);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-press: var(--brand-press);
+  --color-brand-ink: var(--brand-ink);
+  --color-money: var(--money);
+  --color-money-ink: var(--money-ink);
+  --color-money-wash: var(--money-wash);
+  --color-live: var(--live);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-pad-bg: var(--pad-bg);
+  --color-pad-ink: var(--pad-ink);
+  --color-pad-key: var(--pad-key);
+  --text-amount: var(--fs-amount);
+  --text-hero: var(--fs-hero);
+  --text-title: var(--fs-title);
+  --text-lead: var(--fs-lead);
+  --text-body: var(--fs-body);
+  --text-small: var(--fs-small);
+  --text-micro: var(--fs-micro);
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+  --radius-pill: var(--radius-pill);
+  --shadow-card: var(--shadow-card);
+  --shadow-sheet: var(--shadow-sheet);
+  --ease-app: var(--ease);
+
+  /* shadcn/ui reads these; they all point back at the look */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--brand-ink);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--surface-2);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--bad);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--money);
+  --radius-sm: calc(var(--radius-control) * 0.6);
+  --radius-md: calc(var(--radius-control) * 0.8);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-card);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background: var(--bg);
+  }
+  body {
+    @apply bg-bg text-ink text-body antialiased;
+    min-height: 100dvh;
+    background-image: var(--bg-glow);
+    background-repeat: no-repeat;
+    font-variant-numeric: tabular-nums;
+    overscroll-behavior-y: none;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--money);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--money);
+    color: var(--money-ink);
+  }
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.02;
+}
+@utility num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+@utility safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes live-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 55%, transparent); }
+    60% { box-shadow: 0 0 0 6px transparent; }
+  }
+  .live-dot { animation: live-pulse 2.4s infinite; }
+}

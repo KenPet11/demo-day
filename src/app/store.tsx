@@ -1,0 +1,169 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { api, type Account, type Fail, type Guide, type Result } from '@/lib/api'
+import { go, parse } from '@/lib/router'
+import { session } from '@/lib/session'
+
+type Kind = 'person' | 'venture' | 'door' | 'password'
+type Store = {
+  phase: 'boot' | 'gate' | 'ready'
+  kind: Kind | null
+  token: string | null
+  guide: Guide | null
+  account: Account | null
+  offline: boolean
+  whoOpen: boolean
+  askWho: (open: boolean) => void
+  unlock: (password: string) => Promise<Fail | null>
+  identify: (token: string) => Promise<void>
+  refresh: () => Promise<void>
+  invest: (venture: number, amount: number, reason: string, followup: boolean, contact: string | null) => Promise<Result<Account>>
+  note: (venture: number, body: string) => Promise<Result<Account>>
+  forget: () => void
+}
+const Ctx = createContext<Store | null>(null)
+export const useStore = () => {
+  const s = useContext(Ctx)
+  if (!s) throw new Error('store missing')
+  return s
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [phase, setPhase] = useState<Store['phase']>('boot')
+  const [kind, setKind] = useState<Kind | null>(null)
+  const [token, setToken] = useState<string | null>(null)
+  const [guide, setGuide] = useState<Guide | null>(() => (session.key ? (session.guide as Guide | null) : null))
+  const [account, setAccount] = useState<Account | null>(null)
+  const [offline, setOffline] = useState(false)
+  const [whoOpen, setWhoOpen] = useState(false)
+  const pendingCard = useRef<string | null>(null)
+  const busy = useRef(false)
+
+  const loadGuide = useCallback(async (key: string): Promise<'ok' | 'denied' | 'offline'> => {
+    const g = await api.guide(key)
+    if (g.ok) {
+      setGuide(g); session.guide = g; setOffline(false)
+      return 'ok'
+    }
+    if (g.code === 'no_entry') return 'denied'
+    setOffline(true)
+    return 'offline'
+  }, [])
+
+  const loadAccount = useCallback(async (t: string) => {
+    const a = await api.me(t)
+    if (a.ok) { setAccount(a); setOffline(false) }
+    else if (a.code === 'who') { session.token = null; setToken(null); setAccount(null) }
+    else setOffline(true)
+  }, [])
+
+  // First load: take whatever the address carries (a personal link, the door sign, a table card), then open.
+  useEffect(() => {
+    let dead = false
+    ;(async () => {
+      const route = parse(location.hash)
+      let wantName = false
+      if (route.name === 'link') {
+        session.key = route.token.toLowerCase(); session.token = route.token.toLowerCase()
+        go('', true)   // keep the personal link out of the address bar
+      } else if (route.name === 'door') {
+        if (!session.token) { session.key = route.code.toLowerCase(); wantName = true }
+        go('', true)
+      } else if (route.name === 'card') {
+        if (!session.key) session.key = route.code.toLowerCase()
+        pendingCard.current = route.code.toLowerCase()
+      }
+      const key = session.key
+      if (!key) { if (!dead) setPhase('gate'); return }
+      const [entered, loaded] = await Promise.all([api.enter(key), loadGuide(key)])
+      if (dead) return
+      if (loaded === 'denied') { session.clear(); setGuide(null); setPhase('gate'); return }
+      if (entered.ok) {
+        setKind(entered.kind)
+        if (entered.kind === 'person') session.token = key
+      }
+      const t = session.token
+      if (t) { setToken(t); void loadAccount(t) }
+      if (pendingCard.current) {
+        const code = pendingCard.current
+        const hit = (session.guide as Guide | null)?.ventures.find((v) => v.code === code)
+        pendingCard.current = null
+        go(hit ? `venture/${hit.n}` : '', true)
+      }
+      setPhase('ready')
+      if (wantName && !t) setWhoOpen(true)
+    })()
+    return () => { dead = true }
+  }, [loadAccount, loadGuide])
+
+  const refresh = useCallback(async () => {
+    if (busy.current) return
+    busy.current = true
+    try {
+      const key = session.key
+      if (!key) return
+      const t = session.token
+      if (t) await loadAccount(t)
+      const r = await loadGuide(key)
+      if (r === 'denied') { session.clear(); setGuide(null); setAccount(null); setToken(null); setPhase('gate') }
+    } finally { busy.current = false }
+  }, [loadAccount, loadGuide])
+
+  // Keep the clock, the balance and the profiles fresh; catch up the moment someone comes back to the tab.
+  useEffect(() => {
+    if (phase !== 'ready') return
+    let n = 0
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return
+      n++
+      const t = session.token
+      if (t) void loadAccount(t)
+      if (n % 4 === 0 || !t) { const k = session.key; if (k) void loadGuide(k) }
+    }
+    const id = setInterval(tick, 12000)
+    const back = () => { if (document.visibilityState === 'visible') void refresh() }
+    document.addEventListener('visibilitychange', back)
+    window.addEventListener('online', back)
+    window.addEventListener('pageshow', back)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); window.removeEventListener('pageshow', back) }
+  }, [phase, loadAccount, loadGuide, refresh])
+
+  const unlock = useCallback(async (password: string) => {
+    const key = password.trim().toLowerCase()
+    const entered = await api.enter(key)
+    if (!entered.ok) return entered
+    session.key = key
+    setKind(entered.kind)
+    if (entered.kind === 'person') { session.token = key; setToken(key); void loadAccount(key) }
+    const r = await loadGuide(key)
+    if (r !== 'ok') return { ok: false as const, code: 'offline', message: "Can't reach Demo Day. Check your connection and try again." }
+    setPhase('ready')
+    return null
+  }, [loadAccount, loadGuide])
+
+  const identify = useCallback(async (t: string) => {
+    session.token = t; setToken(t); setWhoOpen(false)
+    await loadAccount(t)
+  }, [loadAccount])
+
+  const invest = useCallback<Store['invest']>(async (venture, amount, reason, followup, contact) => {
+    const t = session.token
+    if (!t) return { ok: false, code: 'who', message: 'Tell us who you are first.' }
+    const r = await api.invest(t, venture, amount, reason, followup, contact)
+    if (r.ok) setAccount(r)
+    return r
+  }, [])
+
+  const note = useCallback<Store['note']>(async (venture, body) => {
+    const t = session.token
+    if (!t) return { ok: false, code: 'who', message: 'Tell us who you are first.' }
+    const r = await api.note(t, venture, body)
+    if (r.ok) setAccount(r)
+    return r
+  }, [])
+
+  const forget = useCallback(() => { session.token = null; setToken(null); setAccount(null) }, [])
+
+  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, whoOpen, askWho: setWhoOpen, unlock, identify, refresh, invest, note, forget }),
+    [phase, kind, token, guide, account, offline, whoOpen, unlock, identify, refresh, invest, note, forget])
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}

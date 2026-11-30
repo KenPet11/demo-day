@@ -1,0 +1,57 @@
+/* LOOK: Board (the default). The Class Board's own language, brought up to a production app:
+   warm near-black, the crimson ring, spark gold for money, the ember dot for anything live.
+   A look is this one file: every colour, type size, radius, shadow and motion value the app uses. */
+:root,
+[data-look='board'] {
+  color-scheme: dark;
+  /* surfaces */
+  --bg: #0e0b0c;
+  --bg-glow: radial-gradient(1100px 380px at 0% -6%, rgba(165, 28, 48, 0.22), transparent 70%);
+  --surface: #171314;
+  --surface-2: #1f1a1b;
+  --raise: #272021;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  /* ink */
+  --ink: #f6f2ef;
+  --ink-soft: #d2c9c5;
+  --ink-muted: #a99e9a;
+  /* brand and meaning */
+  --brand: #c8283f;
+  --brand-press: #a51c30;
+  --brand-ink: #ffffff;
+  --money: #ffb65c;
+  --money-ink: #1c0f02;
+  --money-wash: rgba(255, 182, 92, 0.1);
+  --live: #e25a2c;
+  --good: #5fc08f;
+  --bad: #f07d8c;
+  /* the amount pad */
+  --pad-bg: #171314;
+  --pad-ink: #f6f2ef;
+  --pad-key: #1f1a1b;
+  /* type */
+  --font-display: 'Geist Variable', system-ui, sans-serif;
+  --font-text: 'Geist Variable', system-ui, sans-serif;
+  --font-num: 'Geist Variable', system-ui, sans-serif;
+  --font-code: 'Geist Mono Variable', ui-monospace, monospace;
+  --fs-amount: clamp(3.4rem, 17vw, 5rem);
+  --fs-hero: clamp(2rem, 8.4vw, 3.1rem);
+  --fs-title: 1.5rem;
+  --fs-lead: 1.0625rem;
+  --fs-body: 0.9375rem;
+  --fs-small: 0.8125rem;
+  --fs-micro: 0.6875rem;
+  --weight-display: 650;
+  --tracking-display: -0.032em;
+  /* shape */
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-sheet: 0 -18px 60px rgba(0, 0, 0, 0.6);
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur: 260ms;
+}
