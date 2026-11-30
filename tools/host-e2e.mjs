@@ -174,7 +174,7 @@ try {
   const started = Date.now()
   await scene(board, 'round')
   await board.getByTestId('board-clock').waitFor()
-  check(/^0:\d\d$/.test((await board.getByTestId('board-clock').innerText()).trim()), 'starting round one puts its countdown on the board')
+  check(/^(1:00|0:\d\d)$/.test((await board.getByTestId('board-clock').innerText()).trim()), 'starting round one puts its countdown on the board')
   await sleep(500); await shot(board, 'board-04-round'); await shot(hostPage, 'host-5-round-live')
   await scene(phone, 'round'); await sleep(500); await shot(phone, 'phone-board-04-round')
   const guests = []

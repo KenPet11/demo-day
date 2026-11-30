@@ -1,19 +1,23 @@
 import { ArrowLeft } from 'lucide-react'
+import { useState } from 'react'
 import { useStore } from '@/app/store'
 import { pad2, roundWord, usd } from '@/lib/format'
 import { go } from '@/lib/router'
 
 /** Your own account: what you hold, what you placed. Nobody else's, and no totals. */
 export function AccountScreen() {
-  const { account, guide, askWho, forget } = useStore()
+  const { account, guide, askWho, startOver } = useStore()
+  const [asking, setAsking] = useState(false)
   if (!account) {
     return (
       <main className="mx-auto max-w-2xl px-4 pt-16">
         <h1 className="display text-title">You have not picked a name yet.</h1>
         <button onClick={() => askWho(true)} className="mt-4 text-money underline underline-offset-4">Tell us who is backing</button>
+        <button onClick={startOver} data-testid="start-over" className="mt-10 block text-small text-ink-muted underline underline-offset-4">Start over on this phone</button>
       </main>
     )
   }
+  const first = account.person.name.split(' ')[0]
   const name = (n: number) => guide?.ventures.find((v) => v.n === n)?.name ?? `Venture ${n}`
   const rounds = account.rounds.filter((r) => r.money > 0)
   return (
@@ -48,7 +52,18 @@ export function AccountScreen() {
           </section>
         )
       })}
-      <button onClick={() => { forget(); go('') }} className="mt-12 text-small text-ink-muted underline underline-offset-4">Not {account.person.name.split(' ')[0]}? Switch name</button>
+      {/* quiet, at the very bottom of a screen nobody is on mid-bet, and it takes two taps */}
+      {!asking ? (
+        <button onClick={() => setAsking(true)} data-testid="start-over" className="mt-12 text-small text-ink-muted underline underline-offset-4">Not {first}? Start over on this phone</button>
+      ) : (
+        <section className="mt-12 rounded-card border border-line-strong bg-surface p-4" data-testid="start-over-ask">
+          <p className="text-body text-ink">This phone forgets {first} and goes back to the first screen. Every bet already placed stays as it is.</p>
+          <div className="mt-3 flex gap-2.5">
+            <button onClick={startOver} data-testid="start-over-yes" className="h-11 rounded-control bg-ink px-5 text-small font-semibold text-bg">Start over</button>
+            <button onClick={() => setAsking(false)} className="h-11 rounded-control border border-line-strong px-5 text-small font-semibold text-ink">Stay as {first}</button>
+          </div>
+        </section>
+      )}
     </main>
   )
 }

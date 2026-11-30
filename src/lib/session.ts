@@ -24,4 +24,10 @@ export const session = {
   },
   setDraft(n: number, v: object | null) { write(`${K.draft}.${n}`, v ? JSON.stringify(v) : null) },
   clear() { write(K.key, null); write(K.token, null); write(K.guide, null) },
+  /** Start over on this device: everything above, and every half-typed bet. Only this browser forgets. */
+  forgetDevice() {
+    this.clear()
+    for (const k of [...memory.keys()]) if (k.startsWith(K.draft)) memory.delete(k)
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith(K.draft)) localStorage.removeItem(k) } catch { /* private mode: memory only */ }
+  },
 }

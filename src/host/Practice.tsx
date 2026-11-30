@@ -52,7 +52,7 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(() => ({
     phase: guide ? 'ready' : 'boot', kind: 'person', token: 'practice', guide, account: guide ? account : null, offline, badLink: false, whoOpen: false,
     askWho: () => {}, unlock: async () => null, identify: async () => {}, refresh: load, invest,
-    note: async () => ({ ok: false as const, code: 'judges_only', message: 'Notes are for judges.' }), forget: () => {},
+    note: async () => ({ ok: false as const, code: 'judges_only', message: 'Notes are for judges.' }), forget: () => {}, startOver: () => {},
   }), [guide, account, offline, load, invest])
 
   // a strip above everything says this is practice; the app's own bars sit below it (index.css, html.practice)

@@ -297,6 +297,36 @@ try {
     await ctx.close()
   }
 
+  // ---------- starting over: this phone forgets who it is; the person and their bets stay on the server
+  ;({ ctx, page } = await fresh())
+  await page.goto(`${root}#/me/${STU}`)
+  await page.getByTestId('ventures').locator('li').first().waitFor()
+  const mineBefore = await rpc('me', { p_token: STU })
+  await page.goto(`${root}#/account`)
+  await page.getByTestId('start-over').click()
+  check(/forgets sim-Student and goes back to the first screen\. Every bet already placed stays/.test((await page.getByTestId('start-over-ask').innerText()).replace(/\s+/g, ' ')), 'starting over asks first, and says what it does and what it leaves alone')
+  await page.getByTestId('start-over-yes').click()
+  await page.getByTestId('gate').waitFor({ timeout: 8000 })
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('dd.') && k !== 'dd.host'))
+  const mineAfter = await rpc('me', { p_token: STU })
+  check(kept.length === 0 && mineAfter.ok === true && JSON.stringify(mineAfter.investments) === JSON.stringify(mineBefore.investments) && mineBefore.investments.length > 0,
+    'after starting over the phone remembers nothing, and the person\'s account and bets are exactly as they were', `${mineAfter.investments?.length} bets still standing; left in the browser: ${kept.join(', ') || 'nothing'}`)
+  await page.goto(`${root}#/me/${STU}`)
+  await page.getByTestId('ventures').locator('li').first().waitFor()
+  await page.goto(`${root}#/account`)
+  check(await page.getByRole('heading', { name: 'sim-Student Rehearsal' }).waitFor({ timeout: 8000 }).then(() => true, () => false), 'their own link, opened afterwards in the same tab, is that person again')
+  await page.getByTestId('start-over').click(); await page.getByTestId('start-over-yes').click()
+  await page.getByTestId('gate').waitFor({ timeout: 8000 })
+  await page.getByLabel('Password').fill(door); await page.getByRole('button', { name: 'Open the guide' }).click()
+  check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'after starting over, the door sign\'s code still leads to the name step')
+  await page.getByTestId('just-looking').click()
+  await page.goto(`${root}#/account`)
+  await page.getByTestId('start-over').click()   // nobody to forget: one tap
+  await page.getByTestId('gate').waitFor({ timeout: 8000 })
+  await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
+  check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'and so does the password')
+  await ctx.close()
+
   // ---------- signed out, while a round is live and bets exist
   ;({ ctx, page } = await fresh())
   await page.goto(root)

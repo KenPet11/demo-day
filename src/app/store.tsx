@@ -20,6 +20,8 @@ export type Store = {
   invest: (venture: number, amount: number, reason: string, followup: boolean, contact: string | null) => Promise<Result<Account>>
   note: (venture: number, body: string) => Promise<Result<Account>>
   forget: () => void
+  /** Forget this device and go back to the first screen. The person's account and bets on the server are untouched. */
+  startOver: () => void
 }
 /** Exported so the host's practice mode can stand in for the store (src/host/Practice.tsx). */
 export const Ctx = createContext<Store | null>(null)
@@ -99,6 +101,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { dead = true }
   }, [loadAccount, loadGuide])
 
+  // A personal link, the door sign or a table card opened in a tab where the app is ALREADY open only changes the
+  // part of the address after the #, so the page does not load again and the first-load step above never sees it:
+  // the person stayed whoever the tab already was. Load again, and the first-load step takes the new address.
+  useEffect(() => {
+    const on = () => { const r = parse(location.hash); if (r.name === 'link' || r.name === 'door' || r.name === 'card') location.reload() }
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+
   const refresh = useCallback(async () => {
     if (busy.current) return
     busy.current = true
@@ -174,8 +185,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const forget = useCallback(() => { session.token = null; setToken(null); setAccount(null) }, [])
+  const startOver = useCallback(() => {
+    session.forgetDevice()
+    setToken(null); setAccount(null); setGuide(null); setKind(null); setBadLink(false); setWhoOpen(false)
+    go('', true)
+    setPhase('gate')
+  }, [])
 
-  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, forget }),
-    [phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, forget])
+  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, forget, startOver }),
+    [phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, forget, startOver])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
