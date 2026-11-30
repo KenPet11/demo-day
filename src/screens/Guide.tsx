@@ -29,6 +29,17 @@ export function GuideScreen() {
       (!needle || `${v.name ?? ''} ${v.builder ?? ''} ${v.n}`.toLowerCase().includes(needle)))
   }, [ventures, filter, q])
   const updated = guide?.updated_at ? new Date(guide.updated_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null
+  // Before anything has opened, a person who is known gets their own day in one line: their table and round,
+  // when their money opens and how much it is.
+  const everOpened = (guide?.rounds ?? []).some((r) => r.opens_at)
+  const me = account?.person
+  const own = me?.role === 'student' && me.venture ? ventures.find((v) => v.n === me.venture) : null
+  const purse = (r: number) => account?.rounds.find((x) => x.round === r)?.money ?? 0
+  const yours = !account || everOpened ? null
+    : judge ? (share > 0 ? `Your ${usdShort(share)} is for the pitches, after both rounds. At a table, open the venture to leave its builder a note.` : null)
+    : own ? `Table ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)} at ${ROUND_TIMES[own.round]}, and in round ${roundWord(3 - own.round)} at ${ROUND_TIMES[3 - own.round]} you have ${usdShort(purse(3 - own.round))} to back the others.`
+    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round. Round one opens at ${ROUND_TIMES[1]}.`
+    : null
   const tabs: { id: Filter; label: string; sub?: string }[] = [
     { id: 0, label: 'All' }, { id: 1, label: 'Round one', sub: ROUND_TIMES[1] }, { id: 2, label: 'Round two', sub: ROUND_TIMES[2] },
     ...(anyPitching ? [{ id: 3 as Filter, label: 'Pitching' }] : []),
@@ -59,6 +70,12 @@ export function GuideScreen() {
         <section className="pt-7 sm:pt-10">
           <h1 className="display max-w-[16ch] text-hero">{ventures.length || 'The'} ventures, built in about 45 days.</h1>
           <p className="mt-3 max-w-[46ch] text-body text-ink-soft">Each builder runs one whole job live on Tuesday. Back the judgment you would fund.</p>
+          {yours && (
+            <div className="mt-5 rounded-card border border-line-strong bg-surface p-4" data-testid="yours">
+              <p className="text-body text-ink">{yours}</p>
+              {own && <button onClick={() => go(`venture/${own.n}`)} className="mt-2 text-small font-semibold text-money underline underline-offset-4">Check your page</button>}
+            </div>
+          )}
           <p className="mt-2 text-small text-ink-muted" data-testid="updating">Profiles are being updated today.{updated ? ` Last change ${updated}.` : ''}</p>
           {offline && <p role="status" className="mt-3 rounded-control border border-line-strong bg-surface px-3 py-2 text-small text-ink-soft">You are offline. This is the last guide this phone loaded.</p>}
         </section>

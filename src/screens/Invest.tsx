@@ -232,7 +232,11 @@ export function InvestScreen({ n }: { n: number }) {
                 className={cn(FIELD, 'mt-3 h-12 px-4 text-body')} data-testid="contact" />
             )}
             <div className="min-h-4 flex-1" />
-            {error && <p role="alert" className="mb-3 text-small font-semibold text-pad-error">{error}</p>}
+            {(error || state === 'locked') && (
+              <p role="alert" className="mb-3 text-small font-semibold text-pad-error" data-testid="send-error">
+                {error ?? `${L.round === 3 ? 'The pitches' : `Round ${roundWord(L.round)}`} locked before this was sent. It did not go in.`}
+              </p>
+            )}
             <button disabled={!canSend} onClick={() => send(amount)} className={CTA} data-testid="send">
               {busy ? 'Placing it' : `Back ${(venture.name ?? '').length <= 18 ? venture.name : 'it'} with ${usdShort(amount)}`}
             </button>

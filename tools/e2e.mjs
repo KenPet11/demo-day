@@ -62,6 +62,8 @@ try {
   await page.goto(`${root}#/me/${STU}`)
   await page.getByTestId('ventures').locator('li').first().waitFor()
   check(!page.url().includes(STU), 'a personal link opens the guide with no password and leaves the address bar')
+  const yours = await page.getByTestId('yours').innerText({ timeout: 8000 }).then((t) => t.replace(/\s+/g, ' '), () => '')
+  check(/Table 01 is yours/.test(yours) && /demo in round one at 3:45 PM/.test(yours) && /round two at 4:08 PM you have \$1M/.test(yours), 'before anything opens, a student\'s first screen says their table, their round, and when their $1M opens', yours)
   await page.locator('[data-n="4"]').click()
   await page.getByText('Investing opens Tuesday at 4:08 PM').waitFor()
   check((await page.getByTestId('back-it').count()) === 0, 'before the round there is no way to place a bet, and the bar says when it opens')
