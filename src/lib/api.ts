@@ -80,7 +80,7 @@ export type Winner = Card & { total?: number; room?: number; judges?: number; ba
 /** winners and detail are only there once the host has revealed the prize (the host screen always gets them). */
 export type Prize = { key: PrizeKey; status: 'hidden' | 'named' | 'revealed'; winners?: Winner[]; detail?: string }
 export type Awards = { current: PrizeKey | 'all' | null; prizes: Prize[] }
-export type Pitch = Card & { phase: 'up' | 'pitch' | 'questions'; ends_at?: string; minutes?: number; objective: string | null; order: number | null; of: number }
+export type Pitch = Card & { phase: 'up' | 'pitch' | 'questions'; ends_at?: string; minutes?: number; objective: string | null; order: number | null; of: number; thumb?: string | null }
 export type PracticeBet = Card & { amount: number; reason: string; who: string }
 export type Practice = { on: true; bet: PracticeBet | null } | null
 export type Scene = 'welcome' | 'round' | 'lineup' | 'pitch' | 'practice' | 'awards'
@@ -93,14 +93,18 @@ export type HostState = {
   ok: true; now: string; rounds: Round[]
   stage: { scene?: Scene; round?: number; pitch?: { n: number; phase: 'up' | 'pitch' | 'questions'; ends_at?: string } }
   practice: Practice; prizes: Awards
+  /** the ventures she chose ahead from the pitch videos, in her order: they pitch whatever the room's money does */
+  picks?: number[]
   judges: { name: string; present: boolean; share: number; placed: number }[]
   ventures: HostVenture[]
   /** students in the class with no venture of their own: still part of any list of the class */
   classmates?: string[]
-  counts: { students: number; guests: number; backers: number; bets: number }
+  counts: { students: number; guests: number; backers: number; bets: number; placed?: number }
   students_by_link: boolean
 }
 export type Totals = { ok: true; ventures: { n: number; name: string; builder: string | null; round: number; pitching: boolean; feedback_only?: boolean; room: number; judges: number; total: number; backers: number }[] }
+/** The pitch list as it builds itself: her picks, then the room's top four. Nothing is announced by asking for it. */
+export type Proposal = { ok: true; picks: number[]; top: { n: number; room: number; backers: number }[]; tied: number[]; list: number[]; round_two_locked: boolean }
 type Ok = { ok: true }
 
 /** What only the host key opens. A tap is sent once: a second start would restart a clock. */
@@ -111,10 +115,12 @@ export const hostApi = {
   round: (h: string, round: number, action: 'start' | 'stop' | 'extend' | 'reset', minutes: number | null = 22) =>
     call<Ok>('host_round', { p_host: h, p_round: round, p_action: action, p_minutes: minutes }, 1),
   pitching: (h: string, ns: number[]) => call<Ok>('host_pitching', { p_host: h, p_ns: ns }, 1),
+  picks: (h: string, ns: number[]) => call<{ ok: true; picks: number[] }>('host_picks', { p_host: h, p_ns: ns }, 1),
+  propose: (h: string) => call<Proposal>('host_propose', { p_host: h }, 2),
   present: (h: string, name: string, present: boolean) => call<Ok>('host_present', { p_host: h, p_name: name, p_present: present }, 1),
   judge: (h: string, name: string, newName: string) => call<Ok>('host_judge', { p_host: h, p_name: name, p_new_name: newName }, 1),
   stage: (h: string, scene: 'welcome' | 'round' | 'lineup' | 'awards', round?: number) => call<Ok>('host_stage', { p_host: h, p_scene: scene, p_round: round ?? null }, 1),
-  pitch: (h: string, n: number, phase: 'up' | 'pitch' | 'questions' | 'off', minutes = 3) => call<Ok>('host_pitch', { p_host: h, p_n: n, p_phase: phase, p_minutes: minutes }, 1),
+  pitch: (h: string, n: number, phase: 'up' | 'pitch' | 'questions' | 'off', minutes = 3) => call<{ ok: true; judges_opened?: boolean }>('host_pitch', { p_host: h, p_n: n, p_phase: phase, p_minutes: minutes }, 1),
   practice: (h: string, action: 'on' | 'bet' | 'clear' | 'off', bet?: { venture: number; amount: number; reason: string; who?: string }) =>
     call<{ ok: true; practice: Practice }>('host_practice', { p_host: h, p_action: action, p_venture: bet?.venture ?? null, p_amount: bet?.amount ?? null, p_reason: bet?.reason ?? null, p_who: bet?.who ?? null }, 1),
   prize: (h: string, prize: PrizeKey | null, action: 'set' | 'name' | 'reveal' | 'hide' | 'all' | 'title', winners?: ({ n: number } | { name: string })[], detail?: string) =>

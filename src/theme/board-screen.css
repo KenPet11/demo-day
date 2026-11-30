@@ -90,17 +90,22 @@
 .b-lineup.few .b-row span span { font-size: calc(var(--u) * 2.4); }
 .b-lineup.few .b-row .b-face { width: calc(var(--u) * 6); height: calc(var(--u) * 6); font-size: calc(var(--u) * 2.1); }
 
-/* a pitcher's card and the clock */
-.b-pitch { --col: 0.56; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 5); width: 100%; text-align: left; }
-.b-pitch .b-face { width: calc(var(--u) * 9); height: calc(var(--u) * 9); font-size: calc(var(--u) * 3.2); }
-.b-pitch .b-face { width: calc(var(--u) * 11); height: calc(var(--u) * 11); font-size: calc(var(--u) * 3.8); }
-.b-pitch .b-by { margin-top: calc(var(--u) * 1.4); font-size: calc(var(--u) * 3.1); color: var(--b-soft); }
-.b-pitch .b-by b { font-weight: 650; color: var(--b-ink); }
-.b-pitch .b-table { margin-top: calc(var(--u) * 0.6); font-size: calc(var(--u) * 2.6); color: var(--b-soft); }
-.b-timer { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; height: calc(var(--u) * 30); padding: calc(var(--u) * 2); border-radius: calc(var(--u) * 3); background: var(--b-panel); border: 1px solid var(--b-line); }
-.b-timer .b-clock { font-size: calc(var(--u) * 15); }
-.b-timer .b-clock.up { font-size: calc(var(--u) * 6.6); letter-spacing: -0.04em; line-height: 2.05; white-space: nowrap; }
-.b-timer .b-what { font-size: calc(var(--u) * 3); font-weight: 600; color: var(--b-ink); margin-bottom: calc(var(--u) * 1.6); }
+/* a pitcher's card and the clock. Left: who, the venture, their objective in their own words. Right: the clock, which
+   the pitcher reads from the front of the room, so it is the biggest thing here. */
+.b-pitch { --col: 0.5; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 4.5); width: 100%; text-align: left; }
+.b-who { display: flex; align-items: center; gap: calc(var(--u) * 1.8); }
+.b-pitch .b-face { width: calc(var(--u) * 7.5); height: calc(var(--u) * 7.5); font-size: calc(var(--u) * 2.6); }
+.b-pitch .b-by { font-size: calc(var(--u) * 2.9); line-height: 1.18; }
+.b-pitch .b-by b { display: block; font-weight: 650; color: var(--b-ink); }
+.b-pitch .b-by span { display: block; margin-top: calc(var(--u) * 0.3); font-size: calc(var(--u) * 2.3); color: var(--b-soft); }
+.b-pitch .b-title { margin-top: calc(var(--u) * 1.8); }
+.b-obj { margin-top: calc(var(--u) * 1.5); line-height: 1.28; color: var(--b-soft); text-wrap: pretty; }
+.b-timer { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; height: calc(var(--u) * 33); padding: calc(var(--u) * 2); border-radius: calc(var(--u) * 3); background: var(--b-panel); border: 1px solid var(--b-line); }
+.b-timer .b-clock { font-size: calc(var(--u) * 16.5); }
+.b-timer .b-clock.up { font-size: calc(var(--u) * 6.6); letter-spacing: -0.04em; line-height: 2.5; white-space: nowrap; }
+.b-timer .b-what { font-size: calc(var(--u) * 3.2); font-weight: 600; color: var(--b-ink); margin-bottom: calc(var(--u) * 1.4); }
+.b-timer .b-track { width: 78%; margin-top: calc(var(--u) * 2.2); }
+.b-timer .b-track.idle { opacity: 0.35; }
 .b-timer .b-over { margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 3); font-weight: 650; color: var(--b-ember); min-height: 1.25em; }
 
 /* a winner. solo: the face beside the name. tie and all: stacked, side by side. */
@@ -157,9 +162,8 @@
   .b-lineup { grid-template-columns: minmax(0, 1fr); }
   .b-all { --col: 0.96; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
   .b-allcol:not(:first-child) h3 { margin-top: calc(var(--u) * 2.6); }
-  .b-pitch { --col: 1; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 4); text-align: center; justify-items: center; }
-  .b-pitch .b-face { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
-  .b-timer { width: 100%; }
+  .b-pitch { --col: 1; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 4); }
+  .b-timer { width: 100%; height: calc(var(--u) * 30); }
   .b-winners { flex-direction: column; align-items: center; gap: calc(var(--u) * 4); }
   .b-winner, .b-winner.solo { --col: 0.96; flex-direction: column; text-align: center; gap: 0; }
   .b-winner.solo .b-face { margin-bottom: calc(var(--u) * 2.6); }

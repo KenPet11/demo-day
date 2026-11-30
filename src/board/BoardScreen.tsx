@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { LiveDot, Mark, useNow } from '@/components/bits'
 import { api, type Board, type Card, type Prize, type PrizeKey, type Winner } from '@/lib/api'
 import { clock, initials, pad2, roundWord, usd, usdShort } from '@/lib/format'
@@ -198,18 +198,50 @@ function PitchScene({ b, now }: { b: Board; now: number }) {
   const p = b.pitch!
   const left = p.ends_at ? Date.parse(p.ends_at) - now : null
   const over = left !== null && left <= 0
-  const what = p.phase === 'pitch' ? 'The pitch' : p.phase === 'questions' ? 'Judges’ questions' : 'Up next: the pitch'
+  const what = p.phase === 'pitch' ? 'The pitch' : p.phase === 'questions' ? 'Judges’ questions' : 'Up next'
+  const span = (p.minutes ?? 3) * 60_000
+  // the builder's own objective, whole: the longer it is, the smaller it is set, so the room never reads a cut sentence
+  const o = (p.objective ?? '').trim()
+  // Sizes in board units. The card has about 27u of height for the name and the objective together, in a column about
+  // 47u wide: the name takes what its length needs, and the objective is set at the largest size at which the whole of
+  // it still fits under the name (look.mjs measures every venture's card against the frame).
+  const L = p.name.length
+  const nameSize = L <= 10 ? 6.8 : L <= 16 ? 5.2 : L <= 24 ? 4.4 : 3.8
+  const room = 27 - (L <= 10 ? 7.1 : L <= 16 ? 5.4 : L <= 24 ? 9.2 : 11.9)
+  const a = (Math.max(o.length, 40) * 0.47 * 1.28) / 47.4
+  const oSize = Math.max(1.7, Math.min(3, (-1.28 + Math.sqrt(1.64 + 4 * a * room)) / (2 * a)))
+  // the estimate above is then held to the real frame: if the card still stands taller than the scene, the objective steps down until it fits
+  const cardRef = useRef<HTMLDivElement>(null), objRef = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    const card = cardRef.current, obj = objRef.current
+    if (!card || !obj) return
+    const fit = () => {
+      const main = card.closest('.b-main')
+      if (!main) return
+      let k = 1
+      obj.style.fontSize = `calc(var(--u) * ${oSize.toFixed(2)})`
+      while (card.getBoundingClientRect().height > main.clientHeight && k > 0.6) { k -= 0.04; obj.style.fontSize = `calc(var(--u) * ${(oSize * k).toFixed(2)})` }
+    }
+    fit()
+    void document.fonts?.ready.then(fit)
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [p.n, o, oSize])
   return (
     <div className="b-pitch b-in" key={p.n} data-testid="board-pitch">
-      <div>
-        <BFace card={p} />
-        <h1 className="b-title wrap" style={{ fontSize: `calc(var(--u) * ${p.name.length > 30 ? 4.6 : p.name.length > 18 ? 5.8 : 7.2})`, marginTop: 'calc(var(--u) * 2.4)' }}>{p.name}</h1>
-        <p className="b-by">Built by <b>{p.builder}</b></p>
-        {p.n ? <p className="b-table">Venture {pad2(p.n)}</p> : null}
+      <div className="b-card" ref={cardRef}>
+        <div className="b-who">
+          <BFace card={p} />
+          <p className="b-by"><b>{p.builder}</b>{p.n ? <span>Venture {pad2(p.n)}</span> : null}</p>
+        </div>
+        <h1 className="b-title wrap" style={{ fontSize: `calc(var(--u) * ${nameSize})` }}>{p.name}</h1>
+        {o && <p className="b-obj" ref={objRef} data-testid="board-pitch-objective">{o}</p>}
       </div>
+      {/* the clock is for the pitcher at the front as much as for the room: the biggest thing on the scene */}
       <div className="b-timer">
         <p className="b-what">{what}</p>
         <p className={cn('b-clock', p.phase === 'up' && 'done', left !== null && left <= 30_000 && !over && 'hot', over && 'hot up')} data-testid="board-pitch-clock">{p.phase === 'up' ? '3:00' : over ? 'Time’s up' : clock(left ?? 0)}</p>
+        <div className={cn('b-track', (p.phase === 'up' || left === null) && 'idle')}><div className="b-fill" style={{ width: `${p.phase === 'up' || left === null ? 100 : Math.max(0, Math.min(100, (left / span) * 100))}%` }} /></div>
         <p className="b-over">{over ? `${clock(-(left ?? 0))} over` : ''}</p>
       </div>
     </div>

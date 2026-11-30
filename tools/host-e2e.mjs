@@ -1,6 +1,7 @@
 // host-e2e.mjs <door-code> <host-key> <password> <shots-dir> [base-url]: the whole day, rehearsed.
 // A host on a phone-size screen runs it the way Tuesday runs: the practice bet, the judges, a short round that
-// locks at zero, who pitches, the judges' money, the pitch clock, the reveal. A board at projector size and one at
+// locks at zero, her picks and the pitch list that builds itself, the pitches stepped through on one button (the
+// judges' money opening by itself with the first), the reveal, the Money tab. A board at projector size and one at
 // phone size watch. Simulated people ("sim-") do the investing. Pictures of every screen go to <shots-dir>.
 // Everything it makes is cleared at the end; the record of bets (app.investment_log) is left for `host.py wipe log`.
 import { chromium, devices } from 'playwright'
@@ -33,6 +34,7 @@ const fresh = async () => {
   return hostRpc('host_wipe', { p_what: 'sim' })
 }
 await fresh()
+await hostRpc('host_picks', { p_ns: [] })   // her picks are put back at the end, exactly as they were found
 await hostRpc('host_seed', { p: { people: [
   { token: STU, role: 'student', name: 'sim-Student Host', email: 'sim@example.edu', venture_code: byN[1].code, walk_round: 2, blocked_codes: [byN[1].code, byN[2].code] },
   { token: JUDGE, role: 'judge', name: 'sim-Judge Host', venture_code: null, walk_round: null },
@@ -201,17 +203,38 @@ try {
   await board.getByTestId('board-clock').waitFor({ timeout: 10000 })
   check(/^2[12]:\d\d$/.test((await board.getByTestId('board-clock').innerText()).trim()), 'round two starts at 22 minutes unless the host changes it')
   for (const [n, a] of [[4, 500000], [6, 250000], [8, 250000]]) await rpc('invest', { p_token: STU, p_venture: n, p_amount: a, p_reason: WHY })
+  await rpc('invest', { p_token: guests[0], p_venture: 6, p_amount: 125000, p_reason: WHY })   // venture 6 now ties ventures 5 and 7 on the room's money
   await twice(hostPage.getByTestId('round-2'), 'Lock now', 'Tap again to lock')
   await board.getByTestId('board-locked').waitFor({ timeout: 10000 })
   check((await rpc('invest', { p_token: STU, p_venture: 10, p_amount: 1000, p_reason: WHY })).code === 'locked', 'the host locks a round early with two taps')
 
-  // ---------- who pitches
+  // ---------- who pitches: her picks, set ahead, and a list that builds itself
+  // the room's money now: 3 $750K, 4 $500K, then 5, 7 and 6 on $375K (5 and 7 with three backers, 6 with two)
   await tab(hostPage, 'pitches')
-  await hostPage.getByTestId('count-toggle').click()
-  await hostPage.locator('[data-add]').first().waitFor()
-  const top = await hostPage.locator('[data-add]').evaluateAll((els) => els.slice(0, 3).map((e) => Number(e.getAttribute('data-add'))))
-  check(top[0] === 3, 'the pitchers are picked from the room\'s count, which only the host screen shows', `top three: ventures ${top.join(', ')}`)
+  await hostPage.getByTestId('pick-search').fill('09')
+  await hostPage.locator('[data-pick="9"]').click()
+  await hostPage.getByTestId('picks').locator('li').first().waitFor()
   const quiet = g.ventures.find((v) => v.feedback_only)
+  if (quiet) {
+    await hostPage.getByTestId('pick-search').fill(quiet.name)
+    await sleep(300)
+    check((await hostPage.locator(`[data-pick="${quiet.n}"]`).count()) === 0 && (await hostRpc('host_picks', { p_ns: [9, quiet.n] })).code === 'not_eligible', 'the venture that takes feedback only cannot be one of her picks: the screen does not offer it and the database refuses it')
+    await hostPage.getByTestId('pick-search').fill('')
+  }
+  const told = JSON.stringify([await rpc('board', { p_key: door }), await rpc('guide', { p_key: door }), await rpc('me', { p_token: STU })])
+  check((await hostRpc('host_state')).picks.join(',') === '9' && !told.includes('"picks"'), 'her pick is saved the moment she taps, and told to nobody but the host screen')
+  await shot(hostPage, 'host-7a-picks')
+  await hostPage.getByTestId('build-list').click()
+  await hostPage.locator('[data-draft]').first().waitFor()
+  const built = await hostPage.locator('[data-draft]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-draft'))))
+  check([...built].sort((a, b) => a - b).join(',') === '3,4,5,7,9', 'one tap builds the list: her pick and the four ventures the room put the most money into', `as built: ventures ${built.join(', ')}`)
+  const tie = (await hostPage.getByTestId('tied').innerText()).replace(/\s+/g, ' ')
+  check(/tie for the last place/i.test(tie) && tie.includes(byN[6].name), 'a venture that tied for the last place is named, so she can add it', tie.slice(0, 120))
+  check(!(await rpc('guide', { p_key: door })).ventures.some((v) => v.pitching) && (await rpc('board', { p_key: door })).lineup.length === 0, 'nobody sees the list until the host announces it')
+  await shot(hostPage, 'host-7-pitchers-draft')
+  // she can still change it: by hand is the fallback
+  await hostPage.getByTestId('pitcher-search').fill('06'); await hostPage.locator('[data-add="6"]').click()
+  check((await hostPage.locator('[data-draft]').count()) === 6, 'a venture can still be added by hand, by number or name')
   if (quiet) {
     await hostPage.getByTestId('pitcher-search').fill(quiet.name)
     await hostPage.getByTestId('barred').waitFor()
@@ -219,12 +242,9 @@ try {
     check((await hostPage.locator(`[data-add="${quiet.n}"]`).count()) === 0 && /not in the final pitches/.test(await hostPage.getByTestId('barred').innerText()) && refusedPitch.code === 'not_eligible',
       'the venture that takes feedback only is never offered as a pitcher: the host screen says why, and the database refuses the list')
     await hostPage.getByTestId('pitcher-search').fill('')
-    await hostPage.locator('[data-add]').first().waitFor()
   }
-  for (const n of top) await hostPage.locator(`[data-add="${n}"]`).click()
-  await shot(hostPage, 'host-7-pitchers-draft')
-  check(!(await rpc('guide', { p_key: door })).ventures.some((v) => v.pitching), 'nobody sees the pitch list while the host is still building it')
-  await hostPage.getByTestId('count-toggle').click()
+  for (const n of [6, 7, 5]) await hostPage.getByRole('button', { name: `Take ${byN[n].name} off the list` }).click()
+  check((await hostPage.locator('[data-draft]').count()) === 3, 'and taken off again')
   await hostPage.getByTestId('announce').click()
   await scene(board, 'lineup')
   check((await board.getByTestId('board-lineup').locator('li').count()) === 3, 'announcing the pitchers puts them on the board, in order')
@@ -242,41 +262,57 @@ try {
   await board.getByTestId('board-pitch').waitFor({ timeout: 10000 }); await sleep(900); await shot(board, 'board-07b-pitch-longest-name')
   await phone.getByTestId('board-pitch').waitFor({ timeout: 10000 }); await sleep(600); await shot(phone, 'phone-board-07b-pitch-longest-name')
   await hostRpc('host_pitch', { p_n: L1, p_phase: 'off' })
+  await hostRpc('host_round', { p_round: 3, p_action: 'reset' })   // that pitch clock opened the judges' money: back to not open for the real run below
   await hostRpc('host_pitching', { p_ns: lineup })
   await board.getByTestId('board-lineup').locator('li').nth(3).waitFor({ state: 'detached', timeout: 10000 })
   await sleep(2800)   // the host screen follows the announced list
 
-  // ---------- the judges' money and the pitch clock
-  await hostPage.getByTestId('judges-open').click()
-  await hostPage.getByTestId('judges-money').getByText('Open', { exact: true }).waitFor()
-  const jb = await rpc('invest', { p_token: JUDGE, p_venture: lineup[1], p_amount: 3000000, p_reason: WHY })
-  check(jb.ok === true, 'a judge backs a venture that pitches', `$3M on venture ${lineup[1]}`)
-  await hostPage.getByTestId('pitch-next').click()
+  // ---------- the pitches: one gold button steps through them, and the judges' money opens with the first
+  const step = async (label) => { await hostPage.locator('[data-testid="step"]', { hasText: label }).click(); await sleep(350) }
+  check(/opens by itself/.test(await hostPage.getByTestId('judges-money-line').innerText()), 'before the first pitch the host screen says the judges\' money opens by itself')
+  const early = await rpc('invest', { p_token: JUDGE, p_venture: lineup[1], p_amount: 3000000, p_reason: WHY })
+  check(early.ok === false && early.code === 'not_open', 'before the first pitch a judge\'s money is refused', String(early.code))
+  await step('First up')
   await board.getByTestId('board-pitch').waitFor({ timeout: 10000 })
   check((await board.getByTestId('board-pitch-clock').innerText()).trim() === '3:00', 'the first pitcher\'s card goes up with the clock waiting at 3:00')
+  const said = (await board.getByTestId('board-pitch-objective').innerText()).replace(/\s+/g, ' ').trim()
+  check(said === (byN[lineup[0]].objective ?? '').replace(/\s+/g, ' ').trim() && said.length > 20, 'the card carries the builder\'s own objective, whole', `${said.length} characters`)
+  check((await hostRpc('host_state')).rounds[2].opens_at === null, 'a card going up does not open the judges\' money')
   await sleep(700); await shot(board, 'board-07-pitch-up'); await shot(hostPage, 'host-8-on-stage')
-  await hostPage.getByTestId('pitch-start').click()
+  await step('Start the pitch')
   await board.getByText('The pitch', { exact: true }).waitFor({ timeout: 10000 })
-  await sleep(1200)
+  await hostPage.getByTestId('judges-money').getByText('Open', { exact: true }).waitFor()
+  const jb = await rpc('invest', { p_token: JUDGE, p_venture: lineup[1], p_amount: 3000000, p_reason: WHY })
+  check(jb.ok === true, 'starting the first pitch opens the judges\' money by itself, and a judge backs a venture that pitches', `$3M on venture ${lineup[1]}`)
+  await sleep(900)
   check(/^2:5\d$/.test((await board.getByTestId('board-pitch-clock').innerText()).trim()), 'starting the pitch runs three minutes on the board')
-  await shot(board, 'board-08-pitch-running'); await phone.getByTestId('board-pitch').waitFor({ timeout: 10000 }); await sleep(500); await shot(phone, 'phone-board-08-pitch')
-  await hostPage.getByTestId('pitch-questions').click()
+  await shot(board, 'board-08-pitch-running'); await phone.getByTestId('board-pitch').waitFor({ timeout: 10000 }); await sleep(500); await shot(phone, 'phone-board-08-pitch'); await shot(hostPage, 'host-8b-pitching')
+  await step('Start questions')
   await board.getByText('Judges’ questions').waitFor({ timeout: 10000 })
-  check(true, 'starting questions restarts the clock for the judges')
+  check(true, 'the same button starts the judges\' questions, on a fresh three minutes')
   await hostRpc('host_pitch', { p_n: lineup[0], p_phase: 'questions', p_minutes: 0.03 })
   await board.getByTestId('board-pitch-clock').getByText('Time').waitFor({ timeout: 10000 })
   await sleep(1300); await shot(board, 'board-09-pitch-time')
   check(/over/.test(await board.getByTestId('board-pitch').innerText()), 'when the clock runs out the board says Time and counts how far over')
-  await hostPage.getByTestId('pitch-next').click()
+  await step('Next')
   await board.getByText(byN[lineup[1]].name).first().waitFor({ timeout: 10000 })
-  check((await board.locator('.b-tag').innerText()).includes('Pitch 2 of 3'), 'Next brings up the second pitcher')
-  await hostPage.getByRole('button', { name: 'Put the list back on the board' }).click()
+  check((await board.locator('.b-tag').innerText()).includes('Pitch 2 of 3'), 'then it brings up the second pitcher')
+  await hostPage.getByTestId('pitch-off').click()
   await scene(board, 'lineup')
-  await twice(hostPage.getByTestId('judges-money'), /Lock the judges/, 'Tap again to lock')
+  await hostPage.locator(`[data-pitcher="${lineup[1]}"]`).getByRole('button', { name: 'Show card' }).click()
+  await board.getByTestId('board-pitch').waitFor({ timeout: 10000 })
+  check(true, 'the list can go back on the board mid-way, and any pitcher\'s card can be put up by hand')
+  await step('Start the pitch'); await step('Start questions'); await step('Next'); await step('Start the pitch')
+  check((await hostRpc('host_state')).rounds[2].open === true, 'later pitches leave the judges\' money open')
+  await step('Start questions')
+  await twice(hostPage.getByTestId('stage-card'), /Lock the judges/, 'Tap again to lock')
   await hostPage.getByTestId('judges-money').getByText('Locked', { exact: true }).waitFor()
+  check((await hostPage.getByTestId('step').innerText()).trim() === 'Go to the awards', 'after the last pitch the same button locks the judges\' money (two taps), then leads to the awards')
+  await shot(hostPage, 'host-8c-pitches-done')
+  await hostPage.getByTestId('step').click()
+  await hostPage.getByTestId('winner-search-cx').waitFor()
 
   // ---------- the reveal
-  await tab(hostPage, 'awards')
   await hostPage.getByTestId('winner-search-cx').fill('05')
   await hostPage.locator('[data-win="5"]').click()
   await hostPage.getByTestId('winners-cx').waitFor()
@@ -317,7 +353,7 @@ try {
   const sent = await rpc('board', { p_key: door })
   const won = sent.awards.prizes[2].winners
   check(totals[0].n === lineup[1] && won.length === 1 && won[0].n === lineup[1] && won[0].total === totals[0].total && (JSON.stringify(sent).match(/"total"/g) ?? []).length === 1,
-    'Best AI Native Judgment: the most money, the room\'s and the judges\' together, and only the winner\'s total leaves the database', `venture ${won[0].n}: $${won[0].total.toLocaleString('en-US')} ($${won[0].room.toLocaleString('en-US')} room + $${won[0].judges.toLocaleString('en-US')} judges); the room alone had venture ${top[0]} ahead`)
+    'Best AI Native Judgment: the most money, the room\'s and the judges\' together, and only the winner\'s total leaves the database', `venture ${won[0].n}: $${won[0].total.toLocaleString('en-US')} ($${won[0].room.toLocaleString('en-US')} room + $${won[0].judges.toLocaleString('en-US')} judges); the room alone had venture 3 ahead`)
   await sleep(1300); await shot(board, 'board-15-judgment'); await sleep(300); await shot(phone, 'phone-board-15-judgment'); await shot(hostPage, 'host-10-awards-out')
   await hostPage.getByTestId('awards-all').click()
   await board.getByTestId('board-all').waitFor({ timeout: 10000 })
@@ -331,10 +367,12 @@ try {
   await hostRpc('host_prize', { p_prize: null, p_action: 'all' })
   await board.getByTestId('board-all').waitFor({ timeout: 10000 }); await sleep(1400); await shot(board, 'board-16b-all-longest-name')
   await phone.getByTestId('board-all').waitFor({ timeout: 10000 }); await sleep(900); await shot(phone, 'phone-board-16b-all-longest-name')
-  await hostPage.getByTestId('count-toggle').click()
+  await tab(hostPage, 'money')
   await hostPage.getByTestId('count-list').locator('li').first().waitFor()
-  await hostPage.getByTestId('count-card').scrollIntoViewIfNeeded(); await shot(hostPage, 'host-11-count')
-  check((await hostPage.getByTestId('count-list').locator('li').count()) === totals.length, 'the whole count is on the host screen, behind a tap')
+  await shot(hostPage, 'host-11-money')
+  const holding = totals.filter((t) => t.total > 0).length
+  const sum = (await hostPage.getByTestId('money-sum').innerText()).replace(/\s+/g, ' ')
+  check((await hostPage.getByTestId('count-list').locator('li').count()) === holding && /placed in \d+ investments by \d+ people/.test(sum), 'the Money tab shows every venture that holds money, most first, and what is placed in all: one tap, on the host screen only', sum)
   const wide = await open({ viewport: { width: 1280, height: 800 } })
   await wide.goto(`${root}#/host/${host}`); await wide.getByTestId('host').waitFor(); await wide.getByTestId('practice-card').waitFor(); await shot(wide, 'laptop-host-1-start')
   await tab(wide, 'pitches'); await wide.getByTestId('pitchers-card').waitFor(); await shot(wide, 'laptop-host-2-pitches')
@@ -344,12 +382,13 @@ try {
   check(false, 'the rehearsal ran to the end', String(e).slice(0, 300))
 } finally {
   const wiped = await fresh()
+  await hostRpc('host_picks', { p_ns: before.picks ?? [] })
   const after = await hostRpc('host_state')
   const count = await hostRpc('host_totals')
   const same = after.judges.length === before.judges.length && after.judges.every((j, i) => j.name === before.judges[i].name && j.present === before.judges[i].present)
   check(after.counts.bets === 0 && after.counts.students === before.counts.students && after.counts.guests === before.counts.guests && same && !after.ventures.some((v) => v.pitching) && !after.stage.scene && after.practice === null &&
-    after.prizes.prizes.every((p) => p.status === 'hidden' && !p.winners.length) && after.rounds.every((r) => !r.opens_at) && count.ventures.every((v) => v.total === 0),
-    'cleared: no bets, no rehearsal people, nobody pitching, a fresh board, no prize entered, every round not started, the judges as they were', `${wiped.removed} rehearsal people removed`)
+    after.prizes.prizes.every((p) => p.status === 'hidden' && !p.winners.length) && after.rounds.every((r) => !r.opens_at) && count.ventures.every((v) => v.total === 0) && (after.picks ?? []).join(',') === (before.picks ?? []).join(','),
+    'cleared: no bets, no rehearsal people, nobody pitching, a fresh board, no prize entered, every round not started, the judges and her picks as they were', `${wiped.removed} rehearsal people removed`)
   await browser.close()
   local?.close()
 }
