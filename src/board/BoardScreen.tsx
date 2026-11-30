@@ -78,6 +78,8 @@ export function BoardScreen() {
       <div className="b-top">
         <span className="b-brand"><Mark /><span>Demo Day <small>· Building AI Ventures</small></span></span>
         {tag && <span className="b-tag">{(liveRound || scene === 'practice') && <LiveDot />}{tag}</span>}
+        {/* a room waiting for kickoff wants the time; once anything starts, this corner belongs to that scene's own clock */}
+        {b && scene === 'welcome' && <span className="b-time" data-testid="board-time">{timeOfDay(now)}</span>}
       </div>
 
       <div className="b-main">
@@ -92,10 +94,14 @@ export function BoardScreen() {
 
       <div className="b-foot">{b ? foot(scene, b, now).map((line) => <span key={line}>{line} </span>) : null}</div>
       {lost && <span className="b-lost" role="status">Reconnecting</span>}
+      {/* for the person at the laptop, never the room: shown while the pointer moves, gone three seconds after */}
+      {!lost && <p className="b-hint" data-testid="board-hint">This board follows the host screen. Start a round there and its countdown fills this screen.</p>}
       {!full && document.fullscreenEnabled && <div className="b-tools"><button onClick={goFull}>Full screen</button></div>}
     </div>
   )
 }
+
+const timeOfDay = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
 function foot(scene: string, b: Board, now: number): string[] {
   if (scene === 'welcome') return ['Scan any table card to start.']
@@ -135,11 +141,13 @@ function BoardGate({ onOpen }: { onOpen: (key: string) => void }) {
   )
 }
 
+/** Three beats, in Kendyl's words: how many, how fast, what to do. */
 function Welcome({ b }: { b: Board }) {
   return (
-    <div className="b-in flex flex-col items-center">
+    <div className="b-in flex flex-col items-center" data-testid="board-welcome">
       <h1 className="b-hero">Demo Day</h1>
-      <p className="b-lead">{b.ventures} ventures, built in about 45 days. Back the judgment you would fund.</p>
+      <p className="b-beats"><span>{b.ventures} Ventures.</span> <span>45 Days.</span></p>
+      <p className="b-charge">Fund the builder who demos the strongest AI native judgment.</p>
     </div>
   )
 }

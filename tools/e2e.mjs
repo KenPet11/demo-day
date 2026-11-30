@@ -70,7 +70,7 @@ try {
     await page.clock.setFixedTime(new Date(when))
     await page.goto(root); await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
     await page.getByTestId('ventures').locator('li').first().waitFor()
-    check((await page.getByTestId('updating').count()) === shows && (await page.getByText('built in about 45 days').count()) === 1,
+    check((await page.getByTestId('updating').count()) === shows && (await page.getByTestId('guide-head').count()) === 1,
       shows ? 'one minute before Demo Day the guide still says its profiles are being updated today' : 'one minute into Demo Day (Eastern) that line is gone, with nobody touching anything')
     await ctx.close()
   }

@@ -52,6 +52,12 @@
 .b-title.wrap { white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
 .b-lead { margin-top: calc(var(--u) * 2); font-size: calc(var(--u) * 2.9); line-height: 1.25; color: var(--b-soft); text-wrap: balance; max-width: 32ch; }
 .b-lead.wide { max-width: none; }
+/* the welcome: two short gold beats on one row, then the charge to the room under them */
+.b-beats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(var(--u) * 3.4); margin-top: calc(var(--u) * 2.4); font-size: calc(var(--u) * 6.6); font-weight: 720;
+  letter-spacing: -0.04em; line-height: 1.06; white-space: nowrap; color: var(--b-gold); text-shadow: 0 0 calc(var(--u) * 5) rgba(255, 140, 60, 0.32); }
+.b-charge { margin-top: calc(var(--u) * 1.8); font-size: calc(var(--u) * 3.5); font-weight: 560; letter-spacing: -0.015em; line-height: 1.22; color: var(--b-ink); text-wrap: balance; max-width: 34ch; }
+/* the time of day, top right, while the room waits */
+.b-time { font-size: calc(var(--u) * 3.4); font-weight: 650; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
 .b-gold { color: var(--b-gold); text-shadow: 0 0 calc(var(--u) * 5) rgba(255, 140, 60, 0.38); }
 
 /* a face, or initials on the spark */
@@ -132,6 +138,10 @@
 .b-gate { width: min(100%, 26rem); text-align: left; }
 .b-tools { position: fixed; right: calc(var(--u) * 2); bottom: calc(var(--u) * 1.6); display: flex; gap: 0.5rem; transition: opacity 0.3s; }
 .board.idle .b-tools { opacity: 0; pointer-events: none; }
+/* bottom left, clear of the line under the scene: what the person at the laptop needs to know, while their pointer moves */
+.b-hint { position: fixed; left: calc(var(--u) * 2); bottom: calc(var(--u) * 1.6); max-width: 17rem; padding: 0.5rem 0.8rem; border-radius: 0.75rem; border: 1px solid var(--b-line);
+  background: rgba(13, 9, 10, 0.82); color: var(--b-soft); font: 500 0.8125rem/1.35 var(--font-text); text-align: left; transition: opacity 0.3s; }
+.board.idle .b-hint { opacity: 0; pointer-events: none; }
 .b-tools button { padding: 0.4rem 0.9rem; border-radius: 99px; border: 1px solid var(--b-line); background: rgba(13, 9, 10, 0.7); color: var(--b-soft); font: 500 0.8125rem var(--font-text); }
 .b-lost { position: fixed; left: var(--pad); bottom: calc(var(--u) * 1.4); font: 500 0.8125rem var(--font-text); color: var(--b-ember); }
 
@@ -140,6 +150,8 @@
   .board { --u: min(1.9vw, 1vh); --pad: calc(var(--u) * 4); }
   .b-brand small { display: none; }
   .b-hero { font-size: calc(var(--u) * 11); }
+  .b-beats { font-size: calc(var(--u) * 6); }   /* upright, each beat takes its own line */
+  .b-charge { max-width: 22ch; }
   .b-clock { font-size: calc(var(--u) * 21); }
   .b-lead.wide { max-width: 18ch; }
   .b-lineup { grid-template-columns: minmax(0, 1fr); }
@@ -156,7 +168,7 @@
   .b-allfaces .b-face { width: calc(var(--u) * 5); height: calc(var(--u) * 5); font-size: calc(var(--u) * 1.8); }
   .b-all .b-sub { margin-top: calc(var(--u) * 0.4); }
   .b-all .b-chip { margin-top: calc(var(--u) * 0.9); font-size: calc(var(--u) * 2.3); }
-  .b-tools { display: none; }   /* a phone has no projector to fill */
+  .b-tools, .b-hint { display: none; }   /* a phone has no projector to fill */
   .b-foot span { display: block; }   /* one sentence to a line, never one word left alone */
   .b-ktop-solo { display: block; }
   .b-winner.solo .b-kicker { display: none; }
