@@ -17,7 +17,7 @@ export function Gate() {
     setBusy(true); setError(null)
     const fail = await unlock(value)
     setBusy(false)
-    if (fail) setError(fail.code === 'no_entry' ? "That password doesn't open Demo Day." : fail.message)
+    if (fail) setError(fail.code === 'no_entry' ? "That doesn't open Demo Day. Check it and try again." : fail.message)
   }
 
   return (
@@ -29,7 +29,7 @@ export function Gate() {
           Building AI Ventures at Harvard Business School. {EVENT_DATE}.
         </p>
         <form onSubmit={submit} className="mt-10 space-y-3" noValidate>
-          <label htmlFor="pw" className="block text-small text-ink-muted">Password</label>
+          <label htmlFor="pw" className="block text-small text-ink-muted">Password or room code</label>
           <Input
             id="pw" type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go"
             value={value} onChange={(e) => { setValue(e.target.value); setError(null) }}
@@ -42,7 +42,7 @@ export function Gate() {
           </Button>
         </form>
       </div>
-      <p className="mt-10 text-small text-ink-muted">In the room? Scan the code on any table card and you are in.</p>
+      <p className="mt-10 text-small text-ink-muted">In the room? Scan any table card and you are in.</p>
     </main>
   )
 }

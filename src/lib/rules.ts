@@ -39,9 +39,10 @@ export function standing(account: Account | null, venture: Venture, now: number,
 /** What the line under the amount says, and whether the amount can go through. */
 export function judgeAmount(amount: number, L: Limits): { ok: boolean; text: string } {
   if (amount <= 0) return { ok: false, text: `${usd(L.left)} left this round` }
-  if (amount > L.left) return { ok: false, text: `You only have ${usd(L.left)} left this round.` }
-  if (!L.judge && amount > Math.floor(L.money / 2)) return { ok: false, text: `Max ${usd(Math.floor(L.money / 2))} on one venture.` }
-  if (amount > L.cap) return { ok: false, text: `Your big bet is placed. Max ${usd(L.cap)} on this one.` }
+  // say the limit that actually binds: the cap when it is the smaller one, what is left when that is
+  if (amount > L.max && L.left <= L.cap) return { ok: false, text: `You only have ${usd(L.left)} left this round.` }
+  if (amount > L.max && L.bigElsewhere) return { ok: false, text: `Your big bet is placed. The most on this one is ${usd(L.cap)}.` }
+  if (amount > L.max) return { ok: false, text: `The most on one venture is ${usd(L.cap)}.` }
   return { ok: true, text: `Leaves you ${usd(L.left - amount)} this round` }
 }
 

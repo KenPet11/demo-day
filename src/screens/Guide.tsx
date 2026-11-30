@@ -83,7 +83,7 @@ export function GuideScreen() {
                 <Face src={v.photo} name={v.builder} className="mt-0.5 size-11 text-small" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="truncate text-lead font-semibold tracking-tight text-ink group-hover:text-money">{v.name ?? 'Name to come'}</span>
+                    <span className="line-clamp-2 text-lead font-semibold leading-snug tracking-tight text-ink group-hover:text-money">{v.name ?? 'Name to come'}</span>
                     {(v.pitching || filter === 0) && <span className="shrink-0 text-micro text-ink-muted">{v.pitching ? 'Pitching' : `Round ${v.round === 1 ? 'one' : 'two'}`}</span>}
                   </span>
                   <span className="mt-0.5 block truncate text-small text-ink-soft">{v.builder}</span>

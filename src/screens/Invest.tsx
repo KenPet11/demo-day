@@ -44,7 +44,7 @@ export function InvestBar({ venture }: { venture: Venture }) {
   const line: Record<typeof state, string> = {
     open: mine ? `You backed it with ${usd(mine.amount)}.` : '',
     unknown: '',
-    not_open: account?.person.role === 'judge' ? 'Your share opens with the pitches.' : `Opens when round ${r} starts, Tuesday at ${ROUND_TIMES[venture.round]}.`,
+    not_open: account?.person.role === 'judge' ? 'Your share opens with the pitches.' : `Investing opens Tuesday at ${ROUND_TIMES[venture.round]}, when round ${r} starts.`,
     locked: mine ? `Locked in: ${usd(mine.amount)} from you.` : `Round ${r} is locked.`,
     yours: 'This one is yours or your partner’s. Your money goes to the others.',
     no_money: `You demo in this round. Your money is for round ${other}.`,
