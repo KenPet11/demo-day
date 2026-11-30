@@ -17,8 +17,9 @@ export type Story = {
     note?: string | null
   } | null
   steps_title?: string | null
-  /** in order; `decision` marks the step where a person's judgment decides, with the reason it stays with them */
-  steps?: { who: 'ai' | 'person' | 'tool'; text: string; decision?: boolean; why?: string | null }[] | null
+  /** in order; `decision` marks the step where a person's judgment decides, with the reason it stays with them;
+   *  `by` names who that is when it is not the builder ("The student", "An attorney") */
+  steps?: { who: 'ai' | 'person' | 'tool'; text: string; decision?: boolean; why?: string | null; by?: string | null }[] | null
   business?: { text: string; note?: string | null } | null
   table?: { text: string; takes?: string | null } | null
   /** one thing the builder learned, told from their own weekly reflections */
@@ -41,20 +42,34 @@ export type Venture = {
   linkedin?: string | null
   /** A frame of their pitch video, served like the faces: a signed address that only the guide hands out. */
   thumb?: string | null
-  /** Their venture canvas in their own words, each part a whole sentence of theirs: a part they did not write is absent. */
-  canvas?: { customer?: string | null; job?: string | null; pays?: string | null } | null
+  /** The venture's page as written for a guest (spine/profiles/SCHEMA.md). The database calls the column canvas. */
+  canvas?: Profile | null
+}
+/** One fact on a venture's page: a plain line, or a figure with the line as its caption. */
+export type Fact = { figure?: string | null; text: string; why?: string | null; takes?: string | null }
+export type Profile = {
+  lead?: { text: string } | null
+  numbers?: { value: string; caption: string }[] | null
+  who_its_for?: Fact | null; ai_alone?: Fact | null; person_decides?: Fact | null; how_checked?: Fact | null; what_it_knows?: Fact | null
+  sets_apart?: Fact | null; demand?: Fact | null; money?: Fact | null; team?: Fact | null; at_the_table?: Fact | null
 }
 export type Round = { round: number; label: string; opens_at: string | null; closes_at: string | null; open: boolean }
 // students_by_link: the host's one setting. When true, a student's account opens only from their own link.
-export type Guide = { ok: true; now: string; updated_at: string | null; rounds: Round[]; ventures: Venture[]; students_by_link?: boolean
+export type Guide = {
+  ok: true; now: string; updated_at: string | null; rounds: Round[]; ventures: Venture[]; students_by_link?: boolean
+  /** Students with no venture of their own: on the wall of faces at the awards. A name and a picture, nothing else. */
+  classmates?: { name: string; photo: string | null }[]
   /** the class's lowest and highest Spark. Carried so a comparison can be switched on in one place; the page does not draw it today. */
-  spark_class?: { low: number; high: number; median?: number } | null }
+  spark_class?: { low: number; high: number; median?: number } | null
+}
 export type Person = { name: string; role: 'student' | 'guest' | 'judge'; venture: number | null; walk_round: number | null; has_email?: boolean }
 export type Bet = { venture: number; round: number; amount: number; reason: string; followup: boolean; contact: string | null; at: string }
 export type AccountRound = Round & { money: number; spent: number; left: number; top_cap: number; other_cap: number }
 export type Account = {
   ok: true; now: string; person: Person; rounds: AccountRound[]; investments: Bet[]; blocked: number[]
   notes: { venture: number; body: string }[]
+  /** Best customer experience: whether voting is open, and where this person's one vote is. Never anyone else's, never a count. */
+  cx?: { state: 'not_open' | 'open' | 'closed'; vote: number | null }
 }
 export type Fail = { ok: false; code: string; message: string; left?: number; cap?: number }
 export type Result<T> = T | Fail
@@ -108,6 +123,8 @@ export const api = {
   invest: (token: string, venture: number, amount: number, reason: string, followup: boolean, contact: string | null) =>
     call<Account>('invest', { p_token: token, p_venture: venture, p_amount: amount, p_reason: reason, p_followup: followup, p_contact: contact }, 3),
   note: (token: string, venture: number, body: string) => call<Account>('note', { p_token: token, p_venture: venture, p_body: body }, 3),
+  // one vote a person for Best customer experience; null takes it back. Safe to send twice.
+  cxVote: (token: string, venture: number | null) => call<Account>('cx_vote', { p_token: token, p_venture: venture }, 3),
   // the room's board: opens with anything that opens the guide, or the host key
   board: (key: string) => call<Board>('board', { p_key: key }, 2),
 }
@@ -117,9 +134,9 @@ export type PrizeKey = 'cx' | 'spark' | 'judgment'
 export type Card = { n?: number; name: string; builder?: string | null; photo?: string | null; round?: number }
 export type Winner = Card & { total?: number; room?: number; judges?: number; backers?: number }
 /** winners and detail are only there once the host has revealed the prize (the host screen always gets them). */
-export type Prize = { key: PrizeKey; status: 'hidden' | 'named' | 'revealed'; winners?: Winner[]; detail?: string }
+export type Prize = { key: PrizeKey; status: 'hidden' | 'named' | 'revealed'; winners?: Winner[]; detail?: string; by?: 'hand' | 'count' | null }
 export type Awards = { current: PrizeKey | 'all' | null; prizes: Prize[] }
-export type Pitch = Card & { phase: 'up' | 'pitch' | 'questions'; ends_at?: string; minutes?: number; objective: string | null; order: number | null; of: number; thumb?: string | null }
+export type Pitch = Card & { phase: 'up' | 'pitch' | 'questions'; ends_at?: string; minutes?: number; objective: string | null; order: number | null; of: number; thumb?: string | null; lead?: string | null }
 export type PracticeBet = Card & { amount: number; reason: string; who: string }
 export type Practice = { on: true; bet: PracticeBet | null } | null
 export type Scene = 'welcome' | 'round' | 'lineup' | 'pitch' | 'practice' | 'awards'
@@ -134,6 +151,8 @@ export type HostState = {
   practice: Practice; prizes: Awards
   /** the ventures she chose ahead from the pitch videos, in her order: they pitch whatever the room's money does */
   picks?: number[]
+  /** the vote for Best customer experience: whether it is open, how many have voted, who leads (host only) */
+  cx?: { state: 'not_open' | 'open' | 'closed'; voted: number; top: { n: number; votes: number }[] }
   judges: { name: string; present: boolean; share: number; placed: number }[]
   ventures: HostVenture[]
   /** students in the class with no venture of their own: still part of any list of the class */

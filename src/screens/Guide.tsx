@@ -3,11 +3,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
+import type { Venture } from '@/lib/api'
 import { pad2, roundWord, usd, usdShort } from '@/lib/format'
 import { go } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
 type Filter = 0 | 1 | 2 | 3
+
+/** A card's one sentence: the summary written for guests; until a venture has one, what was loaded before it. */
+const sentence = (v: Venture) => v.story?.line || v.canvas?.lead?.text || v.objective || null
 
 /** A venture's objective on its card: whole when it fits in three lines; when it does not, "Show more" opens it in place.
  *  Never a sentence that ends in dots with no way to read the rest (her word, 2026-11-30). */
@@ -18,7 +22,13 @@ function Objective({ text, onOpen }: { text: string; onOpen: () => void }) {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || open) return
-    const check = () => setCut(el.scrollHeight > el.clientHeight + 1)
+    // "Show more" only when it would open two lines or more: hiding three words behind a button helps nobody
+    const check = () => {
+      el.style.webkitLineClamp = 'unset'; el.style.display = 'block'
+      const lines = Math.round(el.scrollHeight / parseFloat(getComputedStyle(el).lineHeight))
+      el.style.webkitLineClamp = ''; el.style.display = ''
+      setCut(lines > 4)
+    }
     check()
     const ro = new ResizeObserver(check)
     ro.observe(el)
@@ -26,7 +36,7 @@ function Objective({ text, onOpen }: { text: string; onOpen: () => void }) {
   }, [text, open])
   return (
     <div className="pb-4 pl-[3.375rem]">
-      <p ref={ref} onClick={onOpen} className={cn('cursor-pointer text-small leading-relaxed text-ink-muted [overflow-wrap:anywhere]', !open && 'line-clamp-3')} data-testid="card-objective">{text}</p>
+      <p ref={ref} onClick={onOpen} className={cn('cursor-pointer text-small leading-relaxed text-ink-muted [overflow-wrap:anywhere]', cut && !open && 'line-clamp-3')} data-testid="card-objective">{text}</p>
       {(cut || open) && <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-1 py-1 text-small font-medium text-money" data-testid="show-more">{open ? 'Show less' : 'Show more'}</button>}
     </div>
   )
@@ -61,12 +71,10 @@ export function GuideScreen() {
   const me = account?.person
   const own = me?.role === 'student' && me.venture ? ventures.find((v) => v.n === me.venture) : null
   const purse = (r: number) => account?.rounds.find((x) => x.round === r)?.money ?? 0
-  // the rule in this person's own numbers, as the database sent them: the one big bet and every other bet
-  const rule = (r: number) => { const x = account?.rounds.find((y) => y.round === r); return x && x.top_cap > 0 ? ` At most ${usdShort(x.top_cap)} on one venture and ${usdShort(x.other_cap)} on each of the others.` : '' }
   const yours = !account || everOpened ? null
     : judge ? (share > 0 ? `Your ${usdShort(share)} is for the pitches, after both rounds. When you visit a venture, open its page to leave the builder a note.` : null)
-    : own ? `Venture ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.${rule(3 - own.round)}`
-    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round.${rule(1)}`
+    : own ? `Venture ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.`
+    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round.`
     : null
   // no clock times on any screen: the day's times may move (her word, 2026-11-30). The countdown is the clock.
   const tabs: { id: Filter; label: string }[] = [
@@ -112,7 +120,8 @@ export function GuideScreen() {
         </section>
       )}
 
-      <div className="sticky top-14 z-20 -mx-4 mt-6 border-b border-line bg-bg px-4 py-3">
+      {/* sits exactly under the top bar, whatever that bar's height is right now (TopBar sets --bar-h) */}
+      <div className="sticky top-[var(--bar-h,3.5rem)] z-20 -mx-4 mt-6 border-b border-line bg-bg px-4 py-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div role="tablist" aria-label="Which round" className="flex rounded-pill border border-line-strong bg-surface p-1">
             {tabs.map((t) => (
@@ -133,7 +142,7 @@ export function GuideScreen() {
           return (
             <li key={v.n} className="border-b border-line">
               {/* the card opens the venture's page; the builder's name is its own link, to their LinkedIn, as on the page (her word, 2026-11-30) */}
-              <div className={cn('flex w-full items-start gap-3.5 pt-4 text-left', (v.story?.line ?? v.objective) ? 'pb-2' : 'pb-4')}>
+              <div className={cn('flex w-full items-start gap-3.5 pt-4 text-left', sentence(v) ? 'pb-2' : 'pb-4')}>
                 <button onClick={() => go(`venture/${v.n}`)} tabIndex={-1} aria-hidden="true" className="flex shrink-0 items-start gap-3.5">
                   <span className="num w-10 shrink-0 pt-0.5 text-left text-[1.75rem] font-semibold leading-none text-money">{pad2(v.n)}</span>
                   <Face src={v.photo} name={v.builder} className="mt-0.5 size-11 text-small" />
@@ -148,11 +157,15 @@ export function GuideScreen() {
                       <span className="truncate">{v.builder}</span><SquareArrowOutUpRight className="size-3 shrink-0 text-ink-muted" aria-hidden="true" />
                     </a>
                   ) : <span className="mt-0.5 block truncate text-small text-ink-soft">{v.builder}</span>}
-                  {bet ? <div><span className="num mt-2 inline-block rounded-pill bg-money-wash px-2.5 py-0.5 text-micro font-semibold text-money">You backed it with {usdShort(bet)}</span></div> : null}
+                  {(bet || account?.cx?.vote === v.n) && (
+                    <div>
+                      {bet ? <span className="num mr-1.5 mt-2 inline-block rounded-pill bg-money-wash px-2.5 py-0.5 text-micro font-semibold text-money">You backed it with {usdShort(bet)}</span> : null}
+                      {account?.cx?.vote === v.n ? <span className="mt-2 inline-block rounded-pill border border-money px-2.5 py-0.5 text-micro font-semibold text-money" data-testid="voted-chip">Your customer experience vote</span> : null}
+                    </div>
+                  )}
                 </div>
               </div>
-              {/* the sentence written for guests; until a venture has one, the objective the builder wrote */}
-              {(v.story?.line ?? v.objective) && <Objective text={(v.story?.line ?? v.objective)!} onOpen={() => go(`venture/${v.n}`)} />}
+              {sentence(v) && <Objective text={sentence(v)!} onOpen={() => go(`venture/${v.n}`)} />}
             </li>
           )
         })}

@@ -242,7 +242,7 @@ function StartTab({ s, h, act, busy }: Ctx) {
       <section className={CARD} data-testid="judges-card">
         <h2 className="text-lead font-semibold tracking-tight">Judges</h2>
         <p className="mt-1.5 text-small text-ink-muted">
-          {here.length ? <><span className="font-semibold text-ink">{here.length} here, {usdShort(here[0].share)} each</span> from the panel’s $20M.</> : 'Nobody is marked here. The panel’s $20M splits among the judges who are.'}
+          {here.length ? <><span className="font-semibold text-ink">{here.length} here, {usdShort(here[0].share)} each</span> for the pitches.</> : 'Nobody is marked here. Each judge who is here has $5M for the pitches.'}
         </p>
         <ul className="mt-3 divide-y divide-line">
           {s.judges.map((j) => (
@@ -269,7 +269,6 @@ function StartTab({ s, h, act, busy }: Ctx) {
             </li>
           ))}
         </ul>
-        {s.judges.some((j) => j.placed > 0) && <p className="text-small text-ink-soft">Judges have placed money. Changing who is here re-splits every share.</p>}
       </section>
 
       <p className="px-1 text-small text-ink-muted" data-testid="counts">
@@ -348,7 +347,7 @@ function RoundCard({ s, h, act, busy, now, r }: Ctx & { r: 1 | 2 }) {
 function BoardCard({ s, h, act, busy }: Ctx) {
   return (
     <section className={CARD}>
-      <h2 className="text-lead font-semibold tracking-tight">Between things</h2>
+      <h2 className="text-lead font-semibold tracking-tight">Clear the board</h2>
       <p className="mt-1.5 text-small text-ink-muted">The board follows your taps. To clear it, put the welcome back up.</p>
       <button disabled={busy || (s.stage.scene ?? 'welcome') === 'welcome'} onClick={() => act(() => hostApi.stage(h, 'welcome'))} className={cn(QUIET, 'mt-3 w-full')} data-testid="stage-welcome">Put the welcome on the board</button>
     </section>
@@ -477,6 +476,52 @@ function PitchesTab(ctx: Ctx) {
 
   return (
     <>
+      {live.length > 0 && step && (
+        <section className={CARD} data-testid="stage-card">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lead font-semibold tracking-tight">On stage</h2>
+            {cur ? <Pill tone="live">Pitch {curIndex + 1} of {live.length}</Pill> : <Pill tone="idle">{live.length} to pitch</Pill>}
+          </div>
+          {/* the next thing to do, always here, always gold */}
+          {step.twice
+            ? <Confirm disabled={busy} label={step.label} again={step.twice} onConfirm={step.run} className={cn(PRIMARY, 'mt-3 w-full')} />
+            : <button disabled={busy} onClick={step.run} className={cn(PRIMARY, 'mt-3 w-full')} data-testid="step">{step.label}</button>}
+          <p className="mt-2 text-small text-ink-muted" data-testid="step-hint">{step.hint}</p>
+
+          <ol className="mt-3 divide-y divide-line border-t border-line">
+            {live.map((n, i) => {
+              const v = byN.get(n) as HostVenture | undefined
+              const on = cur?.n === n
+              const done = curIndex > i
+              return (
+                <li key={n} className={cn('flex items-center gap-3 py-2.5', on && '-mx-4 bg-money-wash px-4 sm:-mx-5 sm:px-5')} data-pitcher={n}>
+                  <span className={cn('num w-6 shrink-0 text-lead font-semibold', done ? 'text-ink-muted' : 'text-money')}>{i + 1}</span>
+                  <Face src={v?.photo ?? null} name={v?.builder ?? null} className="size-10 text-small" />
+                  <span className="min-w-0 flex-1">
+                    <span className={cn('block text-body font-semibold leading-snug [overflow-wrap:anywhere]', done ? 'text-ink-muted' : 'text-ink')}>{v?.name}</span>
+                    <span className="block truncate text-small text-ink-muted">{v?.builder}</span>
+                  </span>
+                  {on ? (
+                    <span className="shrink-0 text-right">
+                      <span className="num block text-lead font-semibold text-money" data-testid="pitch-clock">{cur!.phase === 'up' ? '3:00' : pleft !== null && pleft > 0 ? clock(pleft) : 'Time'}</span>
+                      <span className="block text-micro text-ink-soft">{cur!.phase === 'up' ? 'Card up' : cur!.phase === 'pitch' ? 'Pitching' : 'Questions'}</span>
+                    </span>
+                  ) : (
+                    <button disabled={busy} onClick={() => pitch(n, 'up')} className="shrink-0 rounded-pill border border-line-strong px-3.5 py-2.5 text-small font-semibold text-ink">Show card</button>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+          {cur && (
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-3">
+              {cur.phase !== 'up' && <button disabled={busy} onClick={() => pitch(cur.n, cur.phase)} className="py-1 text-small text-ink-muted underline underline-offset-4" data-testid="pitch-restart">Restart this clock</button>}
+              <button disabled={busy} onClick={() => pitch(cur.n, 'off')} className="py-1 text-small text-ink-muted underline underline-offset-4" data-testid="pitch-off">Put the list back on the board</button>
+            </div>
+          )}
+        </section>
+      )}
+
       {live.length === 0 && <PicksCard {...ctx} />}
 
       <section className={CARD} data-testid="pitchers-card">
@@ -487,7 +532,7 @@ function PitchesTab(ctx: Ctx) {
         <p className="mt-1.5 text-small text-ink-muted">
           {announced && draft.length > 0 ? 'The room has this list. A change here stays private until you announce again.'
             : draft.length > 0 ? 'Only you see this list. Change it if you like, then announce it.'
-            : 'The list builds itself: your picks, then the four ventures the room put the most money into, in a shuffled order. Nobody sees it until you announce it.'}
+            : 'One tap builds it: your picks, then the four ventures the room put the most money into, in a shuffled order. Nobody sees it until you announce it.'}
         </p>
 
         {draft.length === 0 && (r2locked
@@ -505,7 +550,8 @@ function PitchesTab(ctx: Ctx) {
                   <span className="num w-6 shrink-0 text-lead font-semibold text-money">{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-body font-medium leading-snug text-ink [overflow-wrap:anywhere]">{v?.name ?? `Venture ${n}`}</span>
-                    <span className="block truncate text-small text-ink-muted">{v?.builder}{why && !announced ? `, ${why.charAt(0).toLowerCase()}${why.slice(1)}` : ""}</span>
+                    <span className="block truncate text-small text-ink-muted">{v?.builder}</span>
+                    {why && !announced && <span className="mt-0.5 block text-micro font-semibold text-money">{why}</span>}
                   </span>
                   <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Earlier" className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink active:bg-surface-2 disabled:opacity-30"><ArrowUp className="size-5" /></button>
                   <button onClick={() => move(i, 1)} disabled={i === draft.length - 1} aria-label="Later" className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink active:bg-surface-2 disabled:opacity-30"><ArrowDown className="size-5" /></button>
@@ -554,52 +600,6 @@ function PitchesTab(ctx: Ctx) {
           </ul>
         )}
       </section>
-
-      {live.length > 0 && step && (
-        <section className={CARD} data-testid="stage-card">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lead font-semibold tracking-tight">On stage</h2>
-            {cur ? <Pill tone="live">Pitch {curIndex + 1} of {live.length}</Pill> : <Pill tone="idle">{live.length} to pitch</Pill>}
-          </div>
-          {/* the next thing to do, always here, always gold */}
-          {step.twice
-            ? <Confirm disabled={busy} label={step.label} again={step.twice} onConfirm={step.run} className={cn(PRIMARY, 'mt-3 w-full')} />
-            : <button disabled={busy} onClick={step.run} className={cn(PRIMARY, 'mt-3 w-full')} data-testid="step">{step.label}</button>}
-          <p className="mt-2 text-small text-ink-muted" data-testid="step-hint">{step.hint}</p>
-
-          <ol className="mt-3 divide-y divide-line border-t border-line">
-            {live.map((n, i) => {
-              const v = byN.get(n) as HostVenture | undefined
-              const on = cur?.n === n
-              const done = curIndex > i
-              return (
-                <li key={n} className={cn('flex items-center gap-3 py-2.5', on && '-mx-4 bg-money-wash px-4 sm:-mx-5 sm:px-5')} data-pitcher={n}>
-                  <span className={cn('num w-6 shrink-0 text-lead font-semibold', done ? 'text-ink-muted' : 'text-money')}>{i + 1}</span>
-                  <Face src={v?.photo ?? null} name={v?.builder ?? null} className="size-10 text-small" />
-                  <span className="min-w-0 flex-1">
-                    <span className={cn('block text-body font-semibold leading-snug [overflow-wrap:anywhere]', done ? 'text-ink-muted' : 'text-ink')}>{v?.name}</span>
-                    <span className="block truncate text-small text-ink-muted">{v?.builder}</span>
-                  </span>
-                  {on ? (
-                    <span className="shrink-0 text-right">
-                      <span className="num block text-lead font-semibold text-money" data-testid="pitch-clock">{cur!.phase === 'up' ? '3:00' : pleft !== null && pleft > 0 ? clock(pleft) : 'Time'}</span>
-                      <span className="block text-micro text-ink-soft">{cur!.phase === 'up' ? 'Card up' : cur!.phase === 'pitch' ? 'Pitching' : 'Questions'}</span>
-                    </span>
-                  ) : (
-                    <button disabled={busy} onClick={() => pitch(n, 'up')} className="shrink-0 rounded-pill border border-line-strong px-3.5 py-2.5 text-small font-semibold text-ink">Show card</button>
-                  )}
-                </li>
-              )
-            })}
-          </ol>
-          {cur && (
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-3">
-              {cur.phase !== 'up' && <button disabled={busy} onClick={() => pitch(cur.n, cur.phase)} className="py-1 text-small text-ink-muted underline underline-offset-4" data-testid="pitch-restart">Restart this clock</button>}
-              <button disabled={busy} onClick={() => pitch(cur.n, 'off')} className="py-1 text-small text-ink-muted underline underline-offset-4" data-testid="pitch-off">Put the list back on the board</button>
-            </div>
-          )}
-        </section>
-      )}
 
       <section className={CARD} data-testid="judges-money">
         <div className="flex items-center justify-between gap-3">
@@ -664,7 +664,7 @@ function MoneyTab({ s, h }: Ctx) {
           </ol>
         )}
         {totals && c.bets > 0 && quiet.length > 0 && <p className="mt-3 text-small text-ink-muted" data-testid="money-quiet">{quiet.length} {quiet.length === 1 ? 'venture has' : 'ventures have'} no money yet: {quiet.map((t) => t.name).join(', ')}</p>}
-        {feedback.map((t) => <p key={t.n} className="mt-2 text-small text-ink-muted">{t.name} takes feedback, not money</p>)}
+        {feedback.map((t) => <p key={t.n} className="mt-3 border-t border-line pt-3 text-small text-ink-muted">Venture {pad2(t.n)}, {t.name}: takes feedback, not money</p>)}
       </section>
 
       <section className={CARD}>
@@ -730,7 +730,11 @@ function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { priz
   // Most Spark points is a person's prize: a student with no venture of their own is in the class too
   const mates = prize === 'spark' && needle ? (s.classmates ?? []).filter((m) => m.toLowerCase().includes(needle) && !winners.some((w) => w.name === m)) : []
   const who = (w: (typeof winners)[number]) => (prize === 'spark' ? w.builder ?? w.name : w.name)
-  const canShow = !entered || winners.length > 0
+  // Best customer experience can go out on the app's own count, with nobody entered by hand
+  const cx = prize === 'cx' ? s.cx : undefined
+  const byCount = prize === 'cx' && p.by !== 'hand'
+  const leaders = (cx?.top ?? []).map((t) => `${s.ventures.find((v) => v.n === t.n)?.name ?? `Venture ${t.n}`} ${t.votes}`)
+  const canShow = !entered || winners.length > 0 || (byCount && (cx?.top.length ?? 0) > 0)
   return (
     <section className={CARD} data-testid={`prize-${prize}`}>
       <div className="flex items-start justify-between gap-3">
@@ -740,11 +744,18 @@ function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { priz
         </div>
         {p.status === 'revealed' ? (s.prizes.current === prize ? <Pill tone="live">Winner showing</Pill> : <Pill tone="done">Revealed</Pill>) : p.status === 'named' ? <Pill tone="live">Name showing</Pill> : <Pill tone="idle">Hidden</Pill>}
       </div>
-      <p className="mt-1 text-small text-ink-muted">{PRIZES[prize].line}{prize === 'judgment' ? ' The app counts the money when you reveal the winner.' : ' You enter the winner.'}</p>
+      <p className="mt-1 text-small text-ink-muted">{PRIZES[prize].line}{prize === 'judgment' ? ' The app counts the money when you reveal the winner.' : prize === 'cx' ? ' The app counts the votes when you reveal the winner. If you also counted tokens on the cards, enter the winner yourself: your entry stands.' : ' You enter the winner.'}</p>
+      {cx && (
+        <p className="mt-3 rounded-control border border-line-strong px-3.5 py-2.5 text-small text-ink-soft" data-testid="cx-count">
+          {cx.voted === 0 ? (cx.state === 'not_open' ? 'Voting in the app opens with round one.' : 'Nobody has voted in the app yet.')
+            : <><span className="font-semibold text-ink">{cx.voted} {cx.voted === 1 ? 'vote' : 'votes'} in the app{cx.state === 'open' ? ' so far' : ''}.</span> Leading: {leaders.join(', ')}.</>}
+          {p.by === 'hand' && winners.length > 0 ? ' You entered a winner by hand, so the count is set aside: remove it to use the count.' : ''}
+        </p>
+      )}
 
       {entered && (
         <div className="mt-3">
-          {winners.length > 0 && (
+          {winners.length > 0 && !(byCount && prize === 'cx') && (
             <ul className="mb-2 flex flex-wrap gap-2" data-testid={`winners-${prize}`}>
               {winners.map((w, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-pill bg-money-wash py-1.5 pl-3.5 pr-1.5 text-small font-semibold text-money">
@@ -754,12 +765,12 @@ function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { priz
               ))}
             </ul>
           )}
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={winners.length ? 'Add another winner for a tie' : 'Find the winner by number or name'} aria-label={`Winner of ${PRIZES[prize].title}`} className={FIELD} data-testid={`winner-search-${prize}`} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={prize === 'cx' && byCount ? 'Or enter the winner by hand' : winners.length ? 'Add another winner for a tie' : 'Find the winner by number or name'} aria-label={`Winner of ${PRIZES[prize].title}`} className={FIELD} data-testid={`winner-search-${prize}`} />
           {needle.length >= 2 && (
             <ul className="mt-2 divide-y divide-line rounded-card border border-line">
               {hits.map((v) => (
                 <li key={v.n}>
-                  <button disabled={busy} onClick={() => { setQ(''); void save([...winners, { n: v.n, name: v.name }]) }} data-win={v.n} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left">
+                  <button disabled={busy} onClick={() => { setQ(''); void save([...(byCount ? [] : winners), { n: v.n, name: v.name }]) }} data-win={v.n} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left">
                     <span className="num w-7 shrink-0 text-body font-semibold text-money">{pad2(v.n)}</span>
                     <span className="min-w-0 flex-1"><span className="block text-body leading-snug text-ink [overflow-wrap:anywhere]">{prize === 'spark' ? v.builder : v.name}</span><span className="block truncate text-small text-ink-muted">{prize === 'spark' ? v.name : v.builder}</span></span>
                   </button>
@@ -778,9 +789,9 @@ function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { priz
               </li>
             </ul>
           )}
-          <label htmlFor={`detail-${prize}`} className="mt-3 block text-small text-ink-muted">{prize === 'cx' ? 'Tokens to show with the winner (optional)' : 'Spark to show with the winner (optional)'}</label>
+          <label htmlFor={`detail-${prize}`} className="mt-3 block text-small text-ink-muted">{prize === 'cx' ? 'What to show with a winner you enter (optional)' : 'Spark to show with the winner (optional)'}</label>
           <div className="mt-1.5 flex gap-2">
-            <input id={`detail-${prize}`} value={detail} onChange={(e) => { setDetail(e.target.value); setDirty(true) }} maxLength={60} placeholder={prize === 'cx' ? 'Leave blank, or type 14 tokens' : 'Leave blank, or type 1,240 Spark'} className={FIELD} data-testid={`detail-${prize}`} />
+            <input id={`detail-${prize}`} value={detail} onChange={(e) => { setDetail(e.target.value); setDirty(true) }} maxLength={60} placeholder={prize === 'cx' ? 'Leave blank, or type 23 votes and tokens' : 'Leave blank, or type 1,240 Spark'} className={FIELD} data-testid={`detail-${prize}`} />
             {dirty && <button disabled={busy} onClick={async () => { if (await save(winners)) setDirty(false) }} className={cn(PRIMARY, 'shrink-0')}>Save</button>}
           </div>
         </div>
@@ -797,7 +808,7 @@ function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { priz
         {p.status === 'revealed' && s.prizes.current !== prize && <button disabled={busy} onClick={() => act(() => hostApi.prize(h, prize, 'reveal'))} className={QUIET}>Show again</button>}
         {p.status !== 'hidden' && <Confirm disabled={busy} label="Hide this prize again" again="Tap again to hide it" onConfirm={() => act(() => hostApi.prize(h, prize, 'hide'))} className="-ml-3 justify-self-start rounded-pill px-3 py-2 text-small text-ink-muted underline underline-offset-4" />}
       </div>
-      {entered && winners.length === 0 && <p className="mt-2 text-small text-ink-muted">Enter the winner first.</p>}
+      {entered && !canShow && <p className="mt-2 text-small text-ink-muted">{prize === 'cx' ? 'No votes yet: wait for the votes, or enter the winner.' : 'Enter the winner first.'}</p>}
     </section>
   )
 }
