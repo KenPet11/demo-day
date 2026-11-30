@@ -1,0 +1,124 @@
+/* THE AWARDS on the room's board. One 16:9 frame, 100 units wide and 56.25 tall, centred on whatever screen
+   feeds the projector; every position and size below is in those units, so 1280 by 720 and 1920 by 1080 are the
+   same picture. Only transform and opacity move, so an ordinary laptop keeps up. Colours are the board's own. */
+.aw { --u: min(1vw, 1.7778vh); position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; text-align: left; }
+.board[data-scene='awards'] .b-top { position: relative; z-index: 2; }
+.aw-frame { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 100); height: calc(var(--u) * 56.25); transform: translate(-50%, -50%); }
+
+/* the prize: a small tab, never a headline */
+.aw-tab { display: inline-block; padding: calc(var(--u) * 0.5) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 0.4); background: var(--b-gold); color: #1c0f02;
+  font-size: calc(var(--u) * 2.3); font-weight: 680; letter-spacing: -0.01em; line-height: 1.15; white-space: nowrap; }
+/* while the room waits it sits top right, where the board's round and pitch tags sit, clear of the brand */
+.aw-top { position: absolute; right: calc(var(--u) * 3.4); top: calc(var(--u) * 3.5); transition: opacity 0.3s; }
+.aw-top.gone { opacity: 0; }
+
+/* ------------------------------------------------------------------------------------------- A: the wall */
+.aw-wall { position: absolute; inset: 0; transition: opacity 0.4s; }
+.aw-wall[data-phase='hero'] { opacity: 0; }
+.aw-tile { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; background: #2a171b; color: var(--b-gold);
+  font-size: calc(var(--u) * 3); font-weight: 650; transform: translate(-50%, -50%); box-shadow: 0 0 0 calc(var(--u) * 0.22) rgba(255, 220, 215, 0.16);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.5s; }
+.aw-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.aw-tile b { font-weight: inherit; }
+/* a face waits in half light; the moving light, and anyone still standing once the cut starts, is at full */
+.aw-tile::after { content: ''; position: absolute; inset: 0; background: #0d090a; opacity: 0.46; transition: opacity 0.3s; }
+.aw-tile.lit { z-index: 2; transform: translate(-50%, -50%) scale(1.17); box-shadow: 0 0 0 calc(var(--u) * 0.45) var(--b-gold), 0 0 calc(var(--u) * 3.5) rgba(255, 160, 60, 0.6); }
+.aw-tile.lit::after { opacity: 0; }
+.aw-wall[data-phase='cut'] .aw-tile::after, .aw-wall[data-phase='one'] .aw-tile::after { opacity: 0.1; }
+.aw-wall[data-phase='cut'] .aw-tile.lit::after { opacity: 0; }
+.aw-tile.out { opacity: 0.07; transform: translate(-50%, -50%) scale(0.84); box-shadow: none; }
+.aw-tile.won { z-index: 3; transform: translate(-50%, -50%) scale(1.5); box-shadow: 0 0 0 calc(var(--u) * 0.5) var(--b-gold), 0 0 calc(var(--u) * 6) rgba(255, 160, 60, 0.75); }
+.aw-tile.won::after { opacity: 0 !important; }
+
+/* ------------------------------------------------------------------------------------- the winner's portrait */
+.aw-hero, .aw-reel { position: absolute; inset: 0; }
+.aw-portrait { position: absolute; left: calc(var(--u) * 25); top: calc(var(--u) * 31); width: calc(var(--u) * 34); height: calc(var(--u) * 34); margin: calc(var(--u) * -17) 0 0 calc(var(--u) * -17);
+  transition: transform 0.9s cubic-bezier(0.2, 0.85, 0.2, 1); }
+.aw-portrait.mid { transform: translateX(calc(var(--u) * 25)); }
+.aw-portrait { isolation: isolate; }
+.aw-portrait.won::before { content: ''; position: absolute; inset: calc(var(--u) * -10); z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 130, 50, 0.4), rgba(255, 106, 43, 0) 68%); }
+.aw-disc { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; background: #1c1013; }
+.aw-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; visibility: hidden; color: var(--b-gold); font-size: calc(var(--u) * 11); font-weight: 650; }
+.aw-layer.on { visibility: visible; }
+.aw-layer img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.aw-ring { position: absolute; inset: calc(var(--u) * -1.7); border-radius: 50%; border: calc(var(--u) * 1.15) solid var(--b-crimson); box-shadow: 0 0 calc(var(--u) * 5) rgba(165, 28, 48, 0.55); }
+.aw-portrait.won .aw-ring { border-color: transparent; box-shadow: 0 0 calc(var(--u) * 7) rgba(255, 130, 50, 0.5);
+  background: conic-gradient(from 210deg, var(--b-crimson), var(--b-ember) 38%, var(--b-gold) 55%, var(--b-ember) 72%, var(--b-crimson)) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); }
+.aw-orbit { position: absolute; inset: calc(var(--u) * -1.7); border-radius: 50%; }
+.aw-ember { position: absolute; left: 50%; top: 0; width: calc(var(--u) * 5.6); height: calc(var(--u) * 5.6); margin: calc(var(--u) * -2.25) 0 0 calc(var(--u) * -2.8); border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #ffe2b3, var(--b-gold) 52%, var(--b-ember)); box-shadow: 0 0 0 calc(var(--u) * 0.75) var(--b-bg), 0 0 calc(var(--u) * 4) rgba(255, 150, 60, 0.75); }
+
+/* ---------------------------------------------------------------------------------------- the winner's words */
+.aw-words { position: absolute; left: calc(var(--u) * 47.5); right: calc(var(--u) * 4); top: calc(var(--u) * 8); bottom: calc(var(--u) * 2.5); display: flex; flex-direction: column;
+  align-items: flex-start; justify-content: center; }
+.aw-words > * { flex: none; opacity: 0; }
+.aw-name { margin-top: calc(var(--u) * 1.3); font-weight: 760; letter-spacing: -0.045em; line-height: 1; color: var(--b-ink); }
+.aw-line { display: block; overflow: hidden; margin: -0.06em 0; padding: 0.06em 0.06em 0.1em 0; white-space: nowrap; }
+.aw-line > span { display: block; }
+.aw-rule { display: block; width: 100%; height: calc(var(--u) * 0.36); margin-top: calc(var(--u) * 1.5); border-radius: 99px; transform-origin: left center; transform: scaleX(0);
+  background: linear-gradient(90deg, var(--b-crimson), var(--b-ember) 55%, var(--b-gold)); }
+.aw-by { margin-top: calc(var(--u) * 1.5); font-size: calc(var(--u) * 3.7); font-weight: 560; letter-spacing: -0.015em; line-height: 1.15; color: var(--b-soft); }
+.aw-figure { margin-top: calc(var(--u) * 2); }
+.aw-fig { font-size: calc(var(--u) * 7.8); font-weight: 760; letter-spacing: -0.045em; line-height: 1; color: var(--b-gold); white-space: nowrap; }
+.aw-unit { margin-top: calc(var(--u) * 0.5); font-size: calc(var(--u) * 2.7); font-weight: 560; color: var(--b-soft); }
+.aw-unit.lone { margin-top: 0; font-size: calc(var(--u) * 3.4); color: var(--b-gold); }
+.aw-words.in > .aw-tab, .aw-words.in > .aw-name, .aw-words.in > .aw-by, .aw-words.in > .aw-rule, .aw-words > .aw-figure.in { opacity: 1; }
+
+/* ------------------------------------------------------------------------------------------- B: the reel */
+.aw-ripples { position: absolute; left: calc(var(--u) * 50); top: calc(var(--u) * 31); }
+.aw-ripples i { position: absolute; left: calc(var(--u) * -18.7); top: calc(var(--u) * -18.7); width: calc(var(--u) * 37.4); height: calc(var(--u) * 37.4); border-radius: 50%;
+  border: calc(var(--u) * 0.3) solid var(--b-crimson); opacity: 0; }
+.aw-reel[data-phase='dark'] .aw-ring { border-color: #4a1420; box-shadow: none; }
+.aw-reel[data-phase='dark'] .aw-disc { background: #120a0c; }
+
+/* ------------------------------------------------------------------------------------------- the cut */
+.aw-cut { position: absolute; inset: 0; }
+.aw-flash { position: absolute; left: calc(var(--u) * var(--cx)); top: calc(var(--u) * 31); width: calc(var(--u) * 60); height: calc(var(--u) * 60); border-radius: 50%; opacity: 0;
+  transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(255, 226, 179, 0.95), rgba(255, 150, 60, 0.55) 38%, rgba(255, 106, 43, 0) 70%); }
+.aw-wipe { position: absolute; top: -10%; left: 0; width: 34%; height: 120%; opacity: 0; background: linear-gradient(90deg, rgba(255, 179, 71, 0), rgba(255, 196, 110, 0.85) 45%, rgba(255, 240, 214, 0.95) 55%, rgba(255, 106, 43, 0)); }
+.aw-rays { position: absolute; left: calc(var(--u) * var(--cx)); top: calc(var(--u) * 31); }
+.aw-rays i { position: absolute; left: 0; top: calc(var(--u) * -0.18); width: calc(var(--u) * var(--l)); height: calc(var(--u) * 0.36); border-radius: 99px; opacity: 0; transform-origin: left center;
+  background: linear-gradient(90deg, rgba(255, 179, 71, 0), var(--b-gold)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes aw-tile-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } }
+  @keyframes aw-rise { from { transform: translateY(112%); } to { transform: none; } }
+  @keyframes aw-up { from { opacity: 0; transform: translateY(calc(var(--u) * 1.4)); } to { opacity: 1; transform: none; } }
+  @keyframes aw-rule { to { transform: scaleX(1); } }
+  @keyframes aw-fly { from { transform: translate(calc(var(--u) * var(--fx)), calc(var(--u) * var(--fy))) scale(var(--fs)); } to { transform: none; } }
+  @keyframes aw-land { 0% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  @keyframes aw-flash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.35); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }
+  @keyframes aw-wipe { 0% { opacity: 1; transform: translateX(-130%) skewX(-18deg); } 95% { opacity: 1; } 100% { opacity: 0; transform: translateX(420%) skewX(-18deg); } }
+  @keyframes aw-ray { 0% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--u) * 19)) scaleX(0.2); } 12% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--u) * 34)) scaleX(1); } }
+  @keyframes aw-ripple { 0% { opacity: 0.55; transform: scale(1); } 100% { opacity: 0; transform: scale(2.3); } }
+  @keyframes aw-tick-a { from { transform: scale(1.03); } to { transform: scale(1); } }
+  @keyframes aw-tick-b { from { transform: scale(1.03); } to { transform: scale(1); } }
+  @keyframes aw-orbit { to { transform: rotate(360deg); } }
+  @keyframes aw-wait { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.28); } }
+
+  .aw-tile { animation: aw-tile-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+  .aw-portrait.fly { animation: aw-fly 1.05s cubic-bezier(0.55, 0, 0.15, 1) both; }
+  .aw-portrait.land .aw-disc { animation: aw-land 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+  /* on the wall the flash waits for the face to arrive from its place; in the reel the face is already there */
+  .aw-hero .aw-cut { --late: 780ms; }
+  .aw-flash { animation: aw-flash 0.9s cubic-bezier(0.1, 0.7, 0.2, 1) var(--late, 0ms) both; }
+  .aw-rays i { animation: aw-ray 0.8s cubic-bezier(0.1, 0.7, 0.2, 1) calc(var(--t, 0ms) + var(--late, 0ms)) both; }
+  .aw-wipe { animation: aw-wipe 0.75s cubic-bezier(0.5, 0, 0.2, 1) both; }
+  .aw-words.in .aw-tab { animation: aw-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .aw-words.in .aw-line > span { animation: aw-rise 0.75s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .aw-words.in .aw-rule { animation: aw-rule 0.7s cubic-bezier(0.3, 0, 0.1, 1) 0.2s both; }
+  .aw-words.in .aw-by { animation: aw-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.32s both; }
+  .aw-figure.in { animation: aw-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  /* the reel: the ring ticks with every face, rings go out from it while the room waits, and the ember runs the ring when it spins */
+  .aw-portrait[data-beat='0'] .aw-ring { animation: aw-tick-a 0.3s ease-out; }
+  .aw-portrait[data-beat='1'] .aw-ring { animation: aw-tick-b 0.3s ease-out; }
+  .aw-reel[data-phase='hold'] .aw-ripples i { animation: aw-ripple 3.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+  .aw-reel[data-phase='hold'] .aw-ripples i:nth-child(2) { animation-delay: 1.2s; }
+  .aw-reel[data-phase='hold'] .aw-ripples i:nth-child(3) { animation-delay: 2.4s; }
+  .aw-reel[data-phase='spin'] .aw-orbit { animation: aw-orbit 0.5s linear infinite; }
+  .aw-reel[data-phase='dark'] .aw-ember { animation: aw-wait 0.6s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-rule { transform: none; }
+}
