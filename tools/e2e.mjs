@@ -1,11 +1,14 @@
-// e2e.mjs <door-code> <host-key> <password> [base-url]: investing, end to end, in a real phone-size browser, in the
-// default look. A rehearsal student, a guest and a rehearsal judge go through everything a person will do on the
-// day, including leaving and coming back. Everything it makes is named "sim-" and is cleared at the end.
+// e2e.mjs <door-code> <host-key> <password> [base-url] [--link-only]: investing, end to end, in a real phone-size
+// browser, in the default look. A rehearsal student, a guest and a rehearsal judge go through everything a person
+// will do on the day, including leaving and coming back. Everything it makes is named "sim-" and is cleared at the end.
+// --link-only runs it with the host's one setting ON (students come in only by their own link); without it, OFF.
+// Either way the setting is put back as it was found.
 import { chromium, devices } from 'playwright'
 import { serve } from './serve.mjs'
 
-const [door, host, password, base] = process.argv.slice(2)
-if (!door || !host || !password) { console.error('usage: e2e.mjs <door-code> <host-key> <password> [base-url]'); process.exit(2) }
+const linkOnly = process.argv.includes('--link-only')
+const [door, host, password, base] = process.argv.slice(2).filter((a) => !a.startsWith('--'))
+if (!door || !host || !password) { console.error('usage: e2e.mjs <door-code> <host-key> <password> [base-url] [--link-only]'); process.exit(2) }
 const U = 'https://iazhmaexqiumxxxkmtaz.supabase.co', K = 'sb_publishable_v7I28MFO2b9itCUNS5jynQ_TukYvsJY'
 const rpc = async (name, body) => (await fetch(`${U}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: K, Authorization: `Bearer ${K}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()
 const hostRpc = (name, body = {}) => rpc(name, { p_host: host, ...body })
@@ -46,6 +49,9 @@ await hostRpc('host_seed', { p: { people: [
   { token: JUDGE, role: 'judge', name: 'sim-Judge Rehearsal', venture_code: null, walk_round: null },
 ] } })
 await hostRpc('host_mark_sim', { p_tokens: [STU, JUDGE] })
+const settingWas = (await hostRpc('host_link_only')).students_by_link === true
+const settingNow = (await hostRpc('host_link_only', { p_on: linkOnly })).students_by_link
+check(settingNow === linkOnly, linkOnly ? 'THIS RUN: the setting ON, students come in only by their own link' : 'THIS RUN: the setting OFF, a student can also pick or type their name (as the app ships)')
 
 const browser = await chromium.launch()
 const errors = []
@@ -57,8 +63,28 @@ const fresh = async (storageState) => {
   return { ctx, page }
 }
 try {
+  let ctx, page
+  // ---------- "being updated today" is true until Demo Day itself: gone from midnight Eastern on December 1
+  for (const [when, shows] of [['2026-11-30T23:59:00-05:00', 1], ['2026-12-01T00:01:00-05:00', 0]]) {
+    ;({ ctx, page } = await fresh())
+    await page.clock.setFixedTime(new Date(when))
+    await page.goto(root); await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
+    await page.getByTestId('ventures').locator('li').first().waitFor()
+    check((await page.getByTestId('updating').count()) === shows && (await page.getByText('built in about 45 days').count()) === 1,
+      shows ? 'one minute before Demo Day the guide still says its profiles are being updated today' : 'one minute into Demo Day (Eastern) that line is gone, with nobody touching anything')
+    await ctx.close()
+  }
+  // ---------- a personal link that is wrong: one sentence on what happened and what to do, and the room code still works
+  ;({ ctx, page } = await fresh())
+  await page.goto(`${root}#/me/notarealtoken99`)
+  const bad = await page.getByTestId('bad-link').innerText({ timeout: 10000 }).then((t) => t.replace(/\s+/g, ' '), () => '')
+  check(/did not open/.test(bad) && /ask Kendyl for your link/.test(bad) && /room code/.test(bad), 'a personal link that does not open says so, and says what to do', bad)
+  await page.getByLabel('Password').fill(door); await page.getByRole('button', { name: 'Open the guide' }).click()
+  check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'and from there the room code lets them in as a guest')
+  await ctx.close()
+
   // ---------- a student, by personal link, before anything is open
-  let { ctx, page } = await fresh()
+  ;({ ctx, page } = await fresh())
   await page.goto(`${root}#/me/${STU}`)
   await page.getByTestId('ventures').locator('li').first().waitFor()
   check(!page.url().includes(STU), 'a personal link opens the guide with no password and leaves the address bar')
@@ -181,6 +207,41 @@ try {
   check((await text(page, 'amount-line')).includes('$375,000 left'), 'a table card on a second browser plus the same name is the same account, and it carries on to the bet', await text(page, 'amount-line'))
   await ctx.close()
 
+  // ---------- who can be a student: the host's one setting, off or on
+  ;({ ctx, page } = await fresh())
+  await page.goto(`${root}#/door/${door}`)
+  await page.getByLabel('Your full name').waitFor()
+  const studentTab = await page.getByRole('tab', { name: 'Student in the class' }).count()
+  await page.getByLabel('Your full name').fill('sim-student rehearsal'); await page.getByTestId('join').click()
+  if (!linkOnly) {
+    check(studentTab === 1, 'setting off: the name screen offers "Student in the class"')
+    await page.getByTestId('live-head').waitFor({ timeout: 10000 })
+    await page.goto(`${root}#/account`); await page.getByText('left of').first().waitFor()
+    const acct = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
+    check(acct.includes('sim-Student Rehearsal') && acct.includes('Clear on cost and on where a person decides'), 'setting off: a student\'s name typed at the door is that student, bets and all (as it was)', acct.slice(0, 120))
+    const picked = await rpc('claim', { p_key: password, p_person: (await rpc('roster', { p_key: password })).people.find((p) => p.name === 'sim-Student Rehearsal')?.id })
+    check(picked.token === STU, 'setting off: picked from the list with the password, the student\'s own link comes back (as it was)')
+  } else {
+    check(studentTab === 0, 'setting on: the name screen lists no students and offers no "Student in the class"')
+    await page.getByTestId('as-guest').waitFor({ timeout: 10000 })
+    const said = (await page.locator('[role="dialog"]').innerText()).replace(/\s+/g, ' ')
+    check(/is a student in the class/.test(said) && /ask Kendyl for your link/.test(said), 'setting on: a student\'s name typed at the door is told so, and what to do', said.slice(0, 170))
+    await page.getByTestId('as-guest').click()
+    await page.getByTestId('live-left').waitFor({ timeout: 10000 })
+    await page.goto(`${root}#/account`); await page.getByText('left of').first().waitFor()
+    const acct = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
+    check(acct.includes('(guest)') && acct.includes('$500,000 left of $500,000') && !acct.includes('Clear on cost') && !acct.includes('$1,000,000'),
+      'setting on: they carry on as a guest with $500,000 a round and see none of the student\'s bets', acct.slice(0, 150))
+    await page.goto(`${root}#/venture/1`); await page.getByText('yours or your partner').waitFor({ timeout: 8000 }).catch(() => {})
+    check((await page.getByTestId('back-it').count()) === 0, 'setting on: that guest still cannot back the student\'s own venture')
+    const roster = await rpc('roster', { p_key: password })
+    const picked = await rpc('claim', { p_key: door, p_person: '00000000-0000-0000-0000-000000000000' })
+    check(roster.people.length === 0 && picked.code === 'link_only', 'setting on: asked directly, the database lists no students and hands out no student\'s link', `${roster.people.length} names, ${picked.code}`)
+    const mine = await rpc('me', { p_token: STU })
+    check(mine.ok && mine.person.role === 'student' && mine.investments.length === 1, 'setting on: the student\'s own link still opens the student\'s account, bet intact')
+  }
+  await ctx.close()
+
   // ---------- a judge: notes any time, money only on the pitches
   ;({ ctx, page } = await fresh())
   await page.goto(`${root}#/me/${JUDGE}`)
@@ -241,6 +302,7 @@ try {
   check(t3.room === 125000 && t3.judges === 4000000 && t3.total === 4125000, 'the host\'s private count has it right: table 3 holds $125,000 from the room and $4,000,000 from a judge', JSON.stringify(t3))
 } finally {
   await browser.close(); local?.close()
+  await hostRpc('host_link_only', { p_on: settingWas })   // the setting goes back as it was found
   await hostRpc('host_pitching', { p_ns: [] })
   const wiped = await hostRpc('host_wipe', { p_what: 'sim' })
   for (const r of [1, 2, 3]) await hostRpc('host_round', { p_round: r, p_action: 'reset' })

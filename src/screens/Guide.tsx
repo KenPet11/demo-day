@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
-import { ROUND_TIMES } from '@/lib/config'
+import { EVENT_DAY_STARTS, ROUND_TIMES } from '@/lib/config'
 import { pad2, roundWord, usd, usdShort } from '@/lib/format'
 import { go } from '@/lib/router'
 import { cn } from '@/lib/utils'
@@ -76,7 +76,8 @@ export function GuideScreen() {
               {own && <button onClick={() => go(`venture/${own.n}`)} className="mt-2 text-small font-semibold text-money underline underline-offset-4">Check your page</button>}
             </div>
           )}
-          <p className="mt-2 text-small text-ink-muted" data-testid="updating">Profiles are being updated today.{updated ? ` Last change ${updated}.` : ''}</p>
+          {/* true until Demo Day itself: from midnight Eastern on December 1 the line is gone, with nobody having to remember */}
+          {Date.now() < EVENT_DAY_STARTS && <p className="mt-2 text-small text-ink-muted" data-testid="updating">Profiles are being updated today.{updated ? ` Last change ${updated}.` : ''}</p>}
           {offline && <p role="status" className="mt-3 rounded-control border border-line-strong bg-surface px-3 py-2 text-small text-ink-soft">You are offline. This is the last guide this phone loaded.</p>}
         </section>
       )}

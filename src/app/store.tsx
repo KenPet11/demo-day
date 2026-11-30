@@ -11,6 +11,7 @@ type Store = {
   guide: Guide | null
   account: Account | null
   offline: boolean
+  badLink: boolean   // the address carried a personal link the database does not know
   whoOpen: boolean
   askWho: (open: boolean, then?: string) => void
   unlock: (password: string) => Promise<Fail | null>
@@ -34,6 +35,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [guide, setGuide] = useState<Guide | null>(() => (session.key ? (session.guide as Guide | null) : null))
   const [account, setAccount] = useState<Account | null>(null)
   const [offline, setOffline] = useState(false)
+  const [badLink, setBadLink] = useState(false)
   const [whoOpen, setWhoOpen] = useState(false)
   const pendingCard = useRef<string | null>(null)
   const afterWho = useRef<string | null>(null)
@@ -77,7 +79,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!key) { if (!dead) setPhase('gate'); return }
       const [entered, loaded] = await Promise.all([api.enter(key), loadGuide(key)])
       if (dead) return
-      if (loaded === 'denied') { session.clear(); setGuide(null); setPhase('gate'); return }
+      if (loaded === 'denied') { session.clear(); setGuide(null); setBadLink(route.name === 'link'); setPhase('gate'); return }
       if (entered.ok) {
         setKind(entered.kind)
         if (entered.kind === 'person') session.token = key
@@ -172,7 +174,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const forget = useCallback(() => { session.token = null; setToken(null); setAccount(null) }, [])
 
-  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, whoOpen, askWho, unlock, identify, refresh, invest, note, forget }),
-    [phase, kind, token, guide, account, offline, whoOpen, askWho, unlock, identify, refresh, invest, note, forget])
+  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, forget }),
+    [phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, forget])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

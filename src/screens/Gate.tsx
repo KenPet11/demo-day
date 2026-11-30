@@ -6,7 +6,7 @@ import { useStore } from '@/app/store'
 import { EVENT_DATE } from '@/lib/config'
 
 export function Gate() {
-  const { unlock } = useStore()
+  const { unlock, badLink } = useStore()
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -28,7 +28,12 @@ export function Gate() {
         <p className="mt-3 max-w-[30ch] text-lead text-ink-soft">
           Building AI Ventures at Harvard Business School. {EVENT_DATE}.
         </p>
-        <form onSubmit={submit} className="mt-10 space-y-3" noValidate>
+        {badLink && (
+          <p role="alert" data-testid="bad-link" className="mt-8 rounded-card border border-line-strong bg-surface p-4 text-body text-ink">
+            That personal link did not open: ask Kendyl for your link, or come in as a guest with the room code on the door sign.
+          </p>
+        )}
+        <form onSubmit={submit} className={badLink ? 'mt-6 space-y-3' : 'mt-10 space-y-3'} noValidate>
           <label htmlFor="pw" className="block text-small text-ink-muted">Password or room code</label>
           <Input
             id="pw" type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go"

@@ -6,7 +6,8 @@ export type Venture = {
   cx_url: string | null; cx_text: string | null; photo: string | null; pitching: boolean; pitch_order: number | null
 }
 export type Round = { round: number; label: string; opens_at: string | null; closes_at: string | null; open: boolean }
-export type Guide = { ok: true; now: string; updated_at: string | null; rounds: Round[]; ventures: Venture[] }
+// students_by_link: the host's one setting. When true, a student's account opens only from their own link.
+export type Guide = { ok: true; now: string; updated_at: string | null; rounds: Round[]; ventures: Venture[]; students_by_link?: boolean }
 export type Person = { name: string; role: 'student' | 'guest' | 'judge'; venture: number | null; walk_round: number | null; has_email?: boolean }
 export type Bet = { venture: number; round: number; amount: number; reason: string; followup: boolean; contact: string | null; at: string }
 export type AccountRound = Round & { money: number; spent: number; left: number; top_cap: number; other_cap: number }
@@ -61,7 +62,7 @@ export const api = {
   guide: (key: string) => call<Guide>('guide', { p_key: key }, 3),
   roster: (key: string) => call<{ ok: true; people: { id: string; name: string }[] }>('roster', { p_key: key }, 3),
   claim: (key: string, person: string) => call<{ ok: true; token: string; person: Person }>('claim', { p_key: key, p_person: person }, 3),
-  join: (key: string, name: string) => call<{ ok: true; token: string; person: Person }>('join', { p_key: key, p_name: name }, 3),
+  join: (key: string, name: string) => call<{ ok: true; token: string; person: Person; notice?: string }>('join', { p_key: key, p_name: name }, 3),
   me: (token: string) => call<Account>('me', { p_token: token }, 2),
   invest: (token: string, venture: number, amount: number, reason: string, followup: boolean, contact: string | null) =>
     call<Account>('invest', { p_token: token, p_venture: venture, p_amount: amount, p_reason: reason, p_followup: followup, p_contact: contact }, 3),
