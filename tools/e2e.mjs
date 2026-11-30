@@ -228,6 +228,14 @@ try {
   await page.getByLabel('Password').fill(door.toUpperCase()); await page.getByRole('button', { name: 'Open the guide' }).click()
   check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'the room code typed by hand asks for a name, as the scanned door sign does')
   await ctx.close()
+  ;({ ctx, page } = await fresh())                          // one venture's link from a note, opened in a tab that was somewhere else before
+  await page.goto(`${root}#/venture/4`)
+  await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
+  await page.getByRole('button', { name: 'All ventures', exact: true }).click()
+  check(await page.getByTestId('ventures').locator('li').first().waitFor({ timeout: 8000 }).then(() => true, () => false), '"All ventures" on a profile opened from a link goes to the guide, not back out of the app', page.url().split('#')[1] ?? page.url())
+  await page.locator('[data-n="3"]').click(); await page.getByRole('button', { name: 'All ventures', exact: true }).click()   // the pitches are live here, so the list is the pitchers
+  check(await page.getByTestId('ventures').locator('li').first().waitFor({ timeout: 8000 }).then(() => true, () => false) && (await page.evaluate(() => history.length)) <= 4, 'and from a profile opened inside the app it steps back to the guide where the person left it')
+  await ctx.close()
   const totals = await hostRpc('host_totals')
   const t3 = totals.ventures.find((v) => v.n === 3)
   check(t3.room === 125000 && t3.judges === 4000000 && t3.total === 4125000, 'the host\'s private count has it right: table 3 holds $125,000 from the room and $4,000,000 from a judge', JSON.stringify(t3))

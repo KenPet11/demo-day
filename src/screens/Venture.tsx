@@ -8,7 +8,7 @@ import { JudgeNote } from '@/screens/JudgeNote'
 import { ROUND_TIMES } from '@/lib/config'
 import { pad2, roundWord } from '@/lib/format'
 import { Markdown } from '@/lib/md'
-import { go } from '@/lib/router'
+import { back, go } from '@/lib/router'
 
 export function VentureScreen({ n }: { n: number }) {
   const { guide } = useStore()
@@ -30,7 +30,7 @@ export function VentureScreen({ n }: { n: number }) {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-40">
-      <button onClick={() => (history.length > 1 ? history.back() : go(''))} className="mt-4 flex items-center gap-1.5 py-2 text-small text-ink-muted hover:text-ink">
+      <button onClick={back} className="mt-4 flex items-center gap-1.5 py-2 text-small text-ink-muted hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden="true" /> All ventures
       </button>
 

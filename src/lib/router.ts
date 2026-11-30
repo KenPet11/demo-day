@@ -20,11 +20,21 @@ export function parse(hash: string): Route {
   return { name: 'guide' }
 }
 
+// Each screen the app itself opens remembers how many of the app's own screens lie behind it in this tab.
+const depth = () => (history.state as { dd?: number } | null)?.dd ?? 0
+
 export function go(path: string, replace = false) {
   const url = '#/' + path.replace(/^\/+/, '')
-  if (replace) history.replaceState(null, '', url)
-  else history.pushState(null, '', url)
+  if (replace) history.replaceState({ dd: depth() }, '', url)
+  else history.pushState({ dd: depth() + 1 }, '', url)
   window.dispatchEvent(new HashChangeEvent('hashchange'))
+}
+
+/** Back to the screen the person came from inside the app (its scroll and filter kept). Someone who arrived
+ *  straight on this screen from a link, a card or another site goes to the guide, never out of the app. */
+export function back() {
+  if (depth() > 0) history.back()
+  else go('')
 }
 
 export function useRoute(): Route {
