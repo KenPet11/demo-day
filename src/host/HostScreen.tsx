@@ -501,7 +501,7 @@ function PitchesTab(ctx: Ctx) {
       {live.length > 0 && (
         <section className={CARD} data-testid="stage-card">
           <h2 className="text-lead font-semibold tracking-tight">On stage</h2>
-          <p className="mt-1.5 text-small text-ink-muted">Three minutes to pitch, three of questions. The board shows the card and the clock.</p>
+          <p className="mt-1.5 text-small text-ink-muted">Three minutes to pitch, three for questions. The board shows the card and the clock.</p>
           <ol className="mt-3 divide-y divide-line">
             {live.map((n, i) => {
               const v = byN.get(n) as HostVenture | undefined
@@ -612,7 +612,7 @@ function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { priz
           <p className="text-micro font-semibold text-ink-muted">Prize {place} of 3</p>
           <h2 className="mt-0.5 text-lead font-semibold tracking-tight">{PRIZES[prize].title}</h2>
         </div>
-        {p.status === 'revealed' ? <Pill tone="live">Winner out</Pill> : p.status === 'named' ? <Pill tone="live">Name out</Pill> : <Pill tone="idle">Hidden</Pill>}
+        {p.status === 'revealed' ? (s.prizes.current === prize ? <Pill tone="live">Winner showing</Pill> : <Pill tone="done">Revealed</Pill>) : p.status === 'named' ? <Pill tone="live">Name showing</Pill> : <Pill tone="idle">Hidden</Pill>}
       </div>
       <p className="mt-1 text-small text-ink-muted">{PRIZES[prize].line}{prize === 'judgment' ? ' The app counts the money when you reveal the winner.' : ' You enter the winner.'}</p>
 
@@ -669,7 +669,7 @@ function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { priz
         {p.status === 'hidden' && <button disabled={busy || !canShow} onClick={() => act(() => hostApi.prize(h, prize, 'name'))} className={next ? PRIMARY : QUIET} data-testid={`name-${prize}`}>Show the prize name</button>}
         {p.status === 'named' && <button disabled={busy || !canShow} onClick={() => act(() => hostApi.prize(h, prize, 'reveal'))} className={PRIMARY} data-testid={`reveal-${prize}`}>Reveal the winner</button>}
         {p.status === 'revealed' && s.prizes.current !== prize && <button disabled={busy} onClick={() => act(() => hostApi.prize(h, prize, 'reveal'))} className={QUIET}>Show again</button>}
-        {p.status !== 'hidden' && <Confirm disabled={busy} label="Hide" again="Tap again to hide" onConfirm={() => act(() => hostApi.prize(h, prize, 'hide'))} className="-ml-3 justify-self-start rounded-pill px-3 py-2 text-small text-ink-muted underline underline-offset-4" />}
+        {p.status !== 'hidden' && <Confirm disabled={busy} label="Hide this prize again" again="Tap again to hide it" onConfirm={() => act(() => hostApi.prize(h, prize, 'hide'))} className="-ml-3 justify-self-start rounded-pill px-3 py-2 text-small text-ink-muted underline underline-offset-4" />}
       </div>
       {entered && winners.length === 0 && <p className="mt-2 text-small text-ink-muted">Enter the winner first.</p>}
     </section>

@@ -155,7 +155,7 @@ function RoundScene({ b, now }: { b: Board; now: number }) {
     return (
       <div className="b-in flex flex-col items-center" key="locked">
         <h1 className="b-hero" data-testid="board-locked">Locked</h1>
-        <p className="b-lead wide">{name} is locked. Every bet is final.</p>
+        <p className="b-lead wide">{name}. Every bet is final.</p>
       </div>
     )
   }
@@ -222,6 +222,8 @@ function PracticeScene({ b }: { b: Board }) {
   )
 }
 
+const NBSP = '\u00a0'   // holds a row open where a prize has no second line
+
 /** How a winner reads for each prize: who is big, what sits under them. */
 function winnerLines(prize: PrizeKey, w: Winner): { main: string; sub: string | null } {
   if (prize === 'spark') return { main: w.builder ?? w.name, sub: w.builder ? `Builder of ${w.name}` : null }
@@ -229,31 +231,24 @@ function winnerLines(prize: PrizeKey, w: Winner): { main: string; sub: string | 
 }
 
 /** solo: one winner, the face beside the name, at one size whatever the name (a long name takes two lines).
- *  tie: two or more, side by side. all: every prize on one board, every name at the size the longest needs. */
-function WinnerCard({ prize, w, detail, mode, sizeBy, figures = true }: { prize: PrizeKey; w: Winner; detail?: string; mode: 'solo' | 'tie' | 'all'; sizeBy?: string; figures?: boolean }) {
+ *  tie: two or more, side by side. */
+function WinnerCard({ prize, w, detail, mode }: { prize: PrizeKey; w: Winner; detail?: string; mode: 'solo' | 'tie' }) {
   const { main, sub } = winnerLines(prize, w)
-  // all: every name at one size. Short names share a big line; with a long one among them, a smaller size and as
-  // many lines as the longest needs, held open under every name so the rows below stay level.
-  const longest = sizeBy ?? main
-  const long = mode === 'all' && longest.length > 16
-  const lines = long ? Math.min(3, Math.ceil((longest.length * 0.56 * 2.6) / 26)) : 1
-  const size: CSSProperties = mode === 'all' ? (long ? { fontSize: 'calc(var(--u) * 2.6)', minHeight: `${(lines * 1.04).toFixed(2)}em` } : fit(longest, 4.2))
-    : { fontSize: `calc(var(--u) * ${mode === 'tie' ? 4.6 : main.length > 30 ? 4.6 : 7.4})` }
+  const size: CSSProperties = { fontSize: `calc(var(--u) * ${mode === 'tie' ? 4.6 : main.length > 30 ? 4.6 : 7.4})` }
   return (
     <div className={cn('b-winner', mode === 'solo' && 'solo')}>
       <span className="b-pop"><BFace card={w} /></span>
       <div>
         {mode === 'solo' && <p className="b-kicker b-in">{PRIZES[prize].title}</p>}
-        <h2 className={cn('b-title b-gold b-pop late', (mode !== 'all' || long) && 'wrap')} style={size} data-testid="board-winner">{main}</h2>
-        {(sub || mode === 'all') && <p className="b-sub b-in">{sub ?? ' '}</p>}
-        {prize === 'judgment' && w.total !== undefined && mode !== 'all' && (
+        <h2 className="b-title wrap b-gold b-pop late" style={size} data-testid="board-winner">{main}</h2>
+        {sub && <p className="b-sub b-in">{sub}</p>}
+        {prize === 'judgment' && w.total !== undefined && (
           <>
             <p className="b-sum b-in">{usd(w.total)}</p>
             <p className="b-split b-in">{usdShort(w.room ?? 0)} from the room, {usdShort(w.judges ?? 0)} from the judges</p>
           </>
         )}
-        {prize === 'judgment' && w.total !== undefined && mode === 'all' && figures && <p className="b-chip b-in">{usd(w.total)}</p>}
-        {prize !== 'judgment' && detail && figures && <p className="b-chip b-in">{detail}</p>}
+        {prize !== 'judgment' && detail && <p className="b-chip b-in">{detail}</p>}
       </div>
     </div>
   )
@@ -266,14 +261,23 @@ function AwardsScene({ b, current }: { b: Board; current: PrizeKey | 'all' | nul
     const longest = out.flatMap((p) => p.winners!.map((w) => winnerLines(p.key, w).main)).reduce((a, s) => (s.length > a.length ? s : a), '')
     // a figure under every winner or under none: one prize with no number would leave a hole in the row
     const figures = out.every((p) => p.key === 'judgment' || !!p.detail)
+    // every name at one size: a big single line when all are short, a smaller size that wraps when one is long
+    const size: CSSProperties = longest.length > 16 ? { fontSize: 'calc(var(--u) * 2.6)' } : fit(longest, 4.2)
     return (
-      <div className="b-all b-in" data-testid="board-all" style={{ gridTemplateColumns: out.length < 3 ? `repeat(${Math.max(out.length, 1)}, minmax(0, 1fr))` : undefined }}>
-        {out.map((p) => (
-          <div key={p.key}>
-            <h3>{PRIZES[p.key].title}</h3>
-            {p.winners!.map((w, i) => <WinnerCard key={i} prize={p.key} w={w} detail={p.detail} mode="all" sizeBy={longest} figures={figures} />)}
-          </div>
-        ))}
+      <div className="b-all b-in" data-testid="board-all" style={{ '--cols': Math.max(out.length, 1), '--rows': figures ? 5 : 4 } as CSSProperties}>
+        {out.map((p) => {
+          const lines = p.winners!.map((w) => winnerLines(p.key, w))
+          const figure = p.key === 'judgment' ? (p.winners![0].total !== undefined ? usd(p.winners![0].total) : '') : p.detail ?? ''
+          return (
+            <div key={p.key} className="b-allcol">
+              <h3>{PRIZES[p.key].title}</h3>
+              <span className="b-allfaces">{p.winners!.map((w, k) => <BFace key={k} card={w} />)}</span>
+              <h2 className="b-title wrap b-gold" style={size} data-testid="board-winner">{lines.map((x) => x.main).join(' and ')}</h2>
+              <p className="b-sub">{lines.length === 1 && lines[0].sub ? lines[0].sub : NBSP}</p>
+              {figures && <p className="b-chip">{figure}</p>}
+            </div>
+          )
+        })}
       </div>
     )
   }

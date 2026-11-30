@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
-import { Feedback, FeedbackBar } from '@/screens/Feedback'
+import { Feedback } from '@/screens/Feedback'
 import { InvestBar } from '@/screens/Invest'
 import { JudgeNote } from '@/screens/JudgeNote'
 import { pad2, roundWord } from '@/lib/format'
@@ -56,7 +56,7 @@ export function VentureScreen({ n }: { n: number }) {
           </div>
           {long && <button onClick={() => setWhole((w) => !w)} className="mt-2 text-small font-medium text-money">{whole ? 'Show less' : 'Read the whole job'}</button>}
         </section>
-      ) : (
+      ) : v.feedback_only ? null : (
         <section className="mt-9 rounded-card border border-dashed border-line-strong p-4 text-small text-ink-muted">
           This builder has not posted the job they will run live yet.
         </section>
@@ -86,7 +86,7 @@ export function VentureScreen({ n }: { n: number }) {
 
       {v.feedback_only ? <Feedback venture={v} /> : <JudgeNote n={v.n} />}
 
-      {v.feedback_only ? <FeedbackBar venture={v} /> : <InvestBar venture={v} />}
+      {v.feedback_only ? null : <InvestBar venture={v} />}
     </main>
   )
 }

@@ -112,10 +112,16 @@
 .b-winner .b-split { margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 2.5); color: var(--b-soft); }
 .b-chip { display: inline-block; margin-top: calc(var(--u) * 1.6); padding: calc(var(--u) * 0.5) calc(var(--u) * 1.8); border-radius: 99px; background: rgba(255, 179, 71, 0.14); color: var(--b-gold); font-size: calc(var(--u) * 2.6); font-weight: 600; }
 .b-prizes { display: grid; gap: calc(var(--u) * 0.8); margin-top: calc(var(--u) * 3.6); font-size: calc(var(--u) * 3.1); color: var(--b-soft); }
-.b-all { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 3); width: 100%; align-items: start; }
-.b-all .b-winner { --col: 0.29; }
+/* every winner on one board: one grid, filled a prize at a time down its column, so each row (title, face, name,
+   who, figure) is exactly as tall as its tallest cell and the rows stay level whatever the names */
+.b-all { --col: 0.29; display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 5), auto);
+  grid-auto-flow: column; column-gap: calc(var(--u) * 3); justify-items: center; align-items: start; width: 100%; text-align: center; }
+.b-allcol { display: contents; }
 .b-all h3 { font-size: calc(var(--u) * 2.4); font-weight: 600; color: var(--b-gold); margin-bottom: calc(var(--u) * 2.4); white-space: nowrap; }
-.b-all .b-sub { font-size: calc(var(--u) * 2.3); }
+.b-allfaces { display: flex; gap: calc(var(--u) * 1.2); margin-bottom: calc(var(--u) * 1.8); }
+.b-allfaces .b-face { width: calc(var(--u) * 8); height: calc(var(--u) * 8); font-size: calc(var(--u) * 2.8); }
+.b-all .b-sub { margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 2.3); color: var(--b-soft); }
+.b-all .b-chip:empty { visibility: hidden; }
 
 /* the practice bet */
 .b-amount { margin-top: calc(var(--u) * 0.6); font-weight: 720; letter-spacing: -0.05em; line-height: 1; white-space: nowrap; }
@@ -136,17 +142,18 @@
   .b-hero { font-size: calc(var(--u) * 11); }
   .b-clock { font-size: calc(var(--u) * 21); }
   .b-lead.wide { max-width: 18ch; }
-  .b-lineup, .b-all { grid-template-columns: minmax(0, 1fr); }
+  .b-lineup { grid-template-columns: minmax(0, 1fr); }
+  .b-all { --col: 0.96; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+  .b-allcol:not(:first-child) h3 { margin-top: calc(var(--u) * 2.6); }
   .b-pitch { --col: 1; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 4); text-align: center; justify-items: center; }
   .b-pitch .b-face { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
   .b-timer { width: 100%; }
   .b-winners { flex-direction: column; align-items: center; gap: calc(var(--u) * 4); }
-  .b-winner, .b-winner.solo, .b-all .b-winner { --col: 0.96; flex-direction: column; text-align: center; gap: 0; }
+  .b-winner, .b-winner.solo { --col: 0.96; flex-direction: column; text-align: center; gap: 0; }
   .b-winner.solo .b-face { margin-bottom: calc(var(--u) * 2.6); }
-  .b-all { gap: calc(var(--u) * 2.6); }
   .b-all h3 { margin-bottom: calc(var(--u) * 1); }
-  .b-all .b-winner .b-face { width: calc(var(--u) * 5); height: calc(var(--u) * 5); margin-bottom: calc(var(--u) * 0.8); }
-  .b-all .b-title { min-height: 0 !important; }
+  .b-allfaces { margin-bottom: calc(var(--u) * 0.8); }
+  .b-allfaces .b-face { width: calc(var(--u) * 5); height: calc(var(--u) * 5); font-size: calc(var(--u) * 1.8); }
   .b-all .b-sub { margin-top: calc(var(--u) * 0.4); }
   .b-all .b-chip { margin-top: calc(var(--u) * 0.9); font-size: calc(var(--u) * 2.3); }
   .b-tools { display: none; }   /* a phone has no projector to fill */
