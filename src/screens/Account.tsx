@@ -14,7 +14,7 @@ export function AccountScreen() {
       </main>
     )
   }
-  const name = (n: number) => guide?.ventures.find((v) => v.n === n)?.name ?? `Table ${n}`
+  const name = (n: number) => guide?.ventures.find((v) => v.n === n)?.name ?? `Venture ${n}`
   const rounds = account.rounds.filter((r) => r.money > 0)
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-24">

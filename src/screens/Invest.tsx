@@ -164,7 +164,7 @@ export function InvestScreen({ n }: { n: number }) {
       <Face src={venture.photo} name={venture.builder} className="size-11 text-small" />
       <div className="min-w-0">
         <p className="truncate text-lead font-semibold tracking-tight text-pad-ink">{venture.name}</p>
-        <p className="truncate text-small text-pad-muted">Table {pad2(venture.n)}, {venture.builder}</p>
+        <p className="truncate text-small text-pad-muted">Venture {pad2(venture.n)}, {venture.builder}</p>
       </div>
     </div>
   )

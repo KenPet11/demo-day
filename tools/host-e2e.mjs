@@ -207,7 +207,7 @@ try {
   await hostPage.getByTestId('count-toggle').click()
   await hostPage.locator('[data-add]').first().waitFor()
   const top = await hostPage.locator('[data-add]').evaluateAll((els) => els.slice(0, 3).map((e) => Number(e.getAttribute('data-add'))))
-  check(top[0] === 3, 'the pitchers are picked from the room\'s count, which only the host screen shows', `top three: tables ${top.join(', ')}`)
+  check(top[0] === 3, 'the pitchers are picked from the room\'s count, which only the host screen shows', `top three: ventures ${top.join(', ')}`)
   const quiet = g.ventures.find((v) => v.feedback_only)
   if (quiet) {
     await hostPage.getByTestId('pitcher-search').fill(quiet.name)
@@ -247,7 +247,7 @@ try {
   await hostPage.getByTestId('judges-open').click()
   await hostPage.getByTestId('judges-money').getByText('Open', { exact: true }).waitFor()
   const jb = await rpc('invest', { p_token: JUDGE, p_venture: lineup[1], p_amount: 3000000, p_reason: WHY })
-  check(jb.ok === true, 'a judge backs a venture that pitches', `$3M on table ${lineup[1]}`)
+  check(jb.ok === true, 'a judge backs a venture that pitches', `$3M on venture ${lineup[1]}`)
   await hostPage.getByTestId('pitch-next').click()
   await board.getByTestId('board-pitch').waitFor({ timeout: 10000 })
   check((await board.getByTestId('board-pitch-clock').innerText()).trim() === '3:00', 'the first pitcher\'s card goes up with the clock waiting at 3:00')
@@ -314,7 +314,7 @@ try {
   const sent = await rpc('board', { p_key: door })
   const won = sent.awards.prizes[2].winners
   check(totals[0].n === lineup[1] && won.length === 1 && won[0].n === lineup[1] && won[0].total === totals[0].total && (JSON.stringify(sent).match(/"total"/g) ?? []).length === 1,
-    'Best AI Native Judgment: the most money, the room\'s and the judges\' together, and only the winner\'s total leaves the database', `table ${won[0].n}: $${won[0].total.toLocaleString('en-US')} ($${won[0].room.toLocaleString('en-US')} room + $${won[0].judges.toLocaleString('en-US')} judges); the room alone had table ${top[0]} ahead`)
+    'Best AI Native Judgment: the most money, the room\'s and the judges\' together, and only the winner\'s total leaves the database', `venture ${won[0].n}: $${won[0].total.toLocaleString('en-US')} ($${won[0].room.toLocaleString('en-US')} room + $${won[0].judges.toLocaleString('en-US')} judges); the room alone had venture ${top[0]} ahead`)
   await sleep(1300); await shot(board, 'board-15-judgment'); await sleep(300); await shot(phone, 'phone-board-15-judgment'); await shot(hostPage, 'host-10-awards-out')
   await hostPage.getByTestId('awards-all').click()
   await board.getByTestId('board-all').waitFor({ timeout: 10000 })

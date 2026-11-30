@@ -40,7 +40,7 @@ const contrast = (locator) => locator.evaluate((el) => {
 
 const g = await rpc('guide', { p_key: door })
 const byN = Object.fromEntries(g.ventures.map((v) => [v.n, v]))
-// a rehearsal student "at" table 1 with a partner at table 2: walks round two. And a rehearsal judge.
+// a rehearsal student "at" venture 1 with a partner at venture 2: walks round two. And a rehearsal judge.
 const STU = 'sim-student-e2e', JUDGE = 'sim-judge-e2e'
 for (const r of [1, 2, 3]) await hostRpc('host_round', { p_round: r, p_action: 'reset' })
 await hostRpc('host_wipe', { p_what: 'sim' })
@@ -89,11 +89,13 @@ try {
   await page.getByTestId('ventures').locator('li').first().waitFor()
   check(!page.url().includes(STU), 'a personal link opens the guide with no password and leaves the address bar')
   const yours = await page.getByTestId('yours').innerText({ timeout: 8000 }).then((t) => t.replace(/\s+/g, ' '), () => '')
-  check(/Table 01 is yours/.test(yours) && /demo in round one, and in round two you have \$1M/.test(yours), 'before anything opens, a student\'s first screen says their table, their round, and which round their $1M is for', yours)
+  check(/Venture 01 is yours/.test(yours) && !/table/i.test(yours) && /demo in round one, and in round two you have \$1M/.test(yours), 'before anything opens, a student\'s first screen says their venture number, their round, and which round their $1M is for', yours)
   check(!/3:45|4:08/.test(await page.locator('body').innerText()), 'the guide prints no time for a round: the day\'s times may move')
+  check(!/\btable \d/i.test(await page.locator('body').innerText()), 'the guide calls no venture\'s number a table number')
   await page.locator('[data-n="4"]').click()
   await page.getByText('Investing opens when round two starts.').waitFor()
   check(!/3:45|4:08/.test(await page.locator('body').innerText()), 'a profile prints no time for its round either')
+  check(/Venture 4\. Demos in round two\./.test(await page.locator('body').innerText()) && !/\btable \d/i.test(await page.locator('body').innerText()), 'a profile gives the venture\'s number as a venture number')
   check((await page.getByTestId('back-it').count()) === 0, 'before the round there is no way to place a bet, and the bar says when it opens')
   await hostRpc('host_round', { p_round: 2, p_action: 'start', p_minutes: 22 })
   await page.getByTestId('back-it').waitFor({ timeout: 20000 })
@@ -330,7 +332,7 @@ try {
   await ctx.close()
   const totals = await hostRpc('host_totals')
   const t3 = totals.ventures.find((v) => v.n === 3)
-  check(t3.room === 125000 && t3.judges === 4000000 && t3.total === 4125000, 'the host\'s private count has it right: table 3 holds $125,000 from the room and $4,000,000 from a judge', JSON.stringify(t3))
+  check(t3.room === 125000 && t3.judges === 4000000 && t3.total === 4125000, 'the host\'s private count has it right: venture 3 holds $125,000 from the room and $4,000,000 from a judge', JSON.stringify(t3))
 } finally {
   await browser.close(); local?.close()
   await hostRpc('host_link_only', { p_on: settingWas })   // the setting goes back as it was found

@@ -307,7 +307,7 @@ function RoundCard({ s, h, act, busy, now, r }: Ctx & { r: 1 | 2 }) {
         <h2 className="text-lead font-semibold tracking-tight">{name}</h2>
         {live ? <Pill tone="live">Live</Pill> : started ? <Pill tone="done">Locked</Pill> : <Pill tone="idle">Not started</Pill>}
       </div>
-      <p className="mt-1 text-small text-ink-muted">{r === 1 ? 'Odd tables demo. Everyone else walks and invests.' : 'Even tables demo. Everyone else walks and invests.'}</p>
+      <p className="mt-1 text-small text-ink-muted">{r === 1 ? 'Odd-numbered ventures demo. Everyone else walks and invests.' : 'Even-numbered ventures demo. Everyone else walks and invests.'}</p>
 
       {!started && (
         <>
@@ -436,7 +436,7 @@ function PitchesTab(ctx: Ctx) {
                 <li key={n} className="flex items-center gap-3 py-2.5">
                   <span className="num w-6 shrink-0 text-lead font-semibold text-money">{i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-body font-medium leading-snug text-ink [overflow-wrap:anywhere]">{v?.name ?? `Table ${n}`}</span>
+                    <span className="block text-body font-medium leading-snug text-ink [overflow-wrap:anywhere]">{v?.name ?? `Venture ${n}`}</span>
                     <span className="block truncate text-small text-ink-muted">{v?.builder}</span>
                   </span>
                   <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Earlier" className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink active:bg-surface-2 disabled:opacity-30"><ArrowUp className="size-5" /></button>
@@ -456,7 +456,7 @@ function PitchesTab(ctx: Ctx) {
           <button disabled={busy} onClick={() => act(() => hostApi.stage(h, 'lineup'))} className={cn(QUIET, 'mt-3 w-full')}>Put the list on the board</button>
         )}
         {draft.length > 1 && <button onClick={shuffle} className="mt-3 flex items-center gap-2 py-1 text-small font-semibold text-money"><Shuffle className="size-4" aria-hidden="true" />Shuffle the order</button>}
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add by table number or name" aria-label="Add a venture by table number or name" className={cn(FIELD, 'mt-3')} data-testid="pitcher-search" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add by number or name" aria-label="Add a venture by its number or name" className={cn(FIELD, 'mt-3')} data-testid="pitcher-search" />
         {barred.map((v) => <p key={v.n} className="mt-2 text-small text-ink-soft" data-testid="barred">{v.name} is not in the final pitches: {(v.builder ?? '').split(' ')[0]} is auditing the course.</p>)}
         <div className="mt-3"><CountToggle on={count} set={setCount} /></div>
         {count && pool.length > 0 && <p className="mt-3 text-small text-ink-soft">The room’s money so far, most first.</p>}
@@ -465,7 +465,7 @@ function PitchesTab(ctx: Ctx) {
             {pool.map((v) => (
               <li key={v.n}>
                 <button disabled={draft.length >= 8} onClick={() => { setDraft([...draft, v.n]); setQ('') }} data-add={v.n} className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left disabled:opacity-40">
-                  <span className="min-w-0 flex-1"><span className="block text-body leading-snug text-ink [overflow-wrap:anywhere]">{v.name}</span><span className="block truncate text-small text-ink-muted">Table {pad2(v.n)}, {v.builder}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-body leading-snug text-ink [overflow-wrap:anywhere]">{v.name}</span><span className="block truncate text-small text-ink-muted">Venture {pad2(v.n)}, {v.builder}</span></span>
                   {room.get(v.n) && <span className="num shrink-0 text-small font-semibold text-ink">{usdShort(room.get(v.n)!.room)}</span>}
                   <span className="shrink-0 text-small font-semibold text-money">Add</span>
                 </button>
@@ -628,7 +628,7 @@ function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { priz
               ))}
             </ul>
           )}
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={winners.length ? 'Add another winner for a tie' : 'Find the winner by table number or name'} aria-label={`Winner of ${PRIZES[prize].title}`} className={FIELD} data-testid={`winner-search-${prize}`} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={winners.length ? 'Add another winner for a tie' : 'Find the winner by number or name'} aria-label={`Winner of ${PRIZES[prize].title}`} className={FIELD} data-testid={`winner-search-${prize}`} />
           {needle.length >= 2 && (
             <ul className="mt-2 divide-y divide-line rounded-card border border-line">
               {hits.map((v) => (

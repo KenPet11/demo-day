@@ -19,7 +19,7 @@ export const hostSession = {
   set practice(v: boolean) { write(K.practice, v ? '1' : null) },
   get tab() { return read(K.tab) },
   set tab(v: string | null) { write(K.tab, v) },
-  /** The pitchers being chosen, before they are announced: table numbers in order. A list left over from a
+  /** The pitchers being chosen, before they are announced: venture numbers in order. A list left over from a
    *  rehearsal is forgotten after six hours, so Tuesday never opens on Monday's practice list. */
   get pitchers(): number[] | null {
     try {

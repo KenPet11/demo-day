@@ -29,15 +29,15 @@ export function GuideScreen() {
       (!needle || `${v.name ?? ''} ${v.builder ?? ''} ${v.n}`.toLowerCase().includes(needle)))
   }, [ventures, filter, q])
   const updated = guide?.updated_at ? new Date(guide.updated_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null
-  // Before anything has opened, a person who is known gets their own day in one line: their table and round,
+  // Before anything has opened, a person who is known gets their own day in one line: their venture's number and round,
   // when their money opens and how much it is.
   const everOpened = (guide?.rounds ?? []).some((r) => r.opens_at)
   const me = account?.person
   const own = me?.role === 'student' && me.venture ? ventures.find((v) => v.n === me.venture) : null
   const purse = (r: number) => account?.rounds.find((x) => x.round === r)?.money ?? 0
   const yours = !account || everOpened ? null
-    : judge ? (share > 0 ? `Your ${usdShort(share)} is for the pitches, after both rounds. At a table, open the venture to leave its builder a note.` : null)
-    : own ? `Table ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.`
+    : judge ? (share > 0 ? `Your ${usdShort(share)} is for the pitches, after both rounds. When you visit a venture, open its page to leave the builder a note.` : null)
+    : own ? `Venture ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.`
     : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round.`
     : null
   // no clock times on any screen: the day's times may move (her word, 2026-11-30). The countdown is the clock.
@@ -58,7 +58,7 @@ export function GuideScreen() {
           ) : judge && open.round !== 3 ? (
             <>
               <h1 className="display text-title">{share > 0 ? `Your ${usdShort(share)} is for the pitches.` : 'Your money is for the pitches.'}</h1>
-              <p className="mt-1.5 text-body text-ink-soft">At a table, open the venture to leave its builder a note.</p>
+              <p className="mt-1.5 text-body text-ink-soft">When you visit a venture, open its page to leave the builder a note.</p>
             </>
           ) : (
             <h1 className="display text-title">

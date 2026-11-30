@@ -164,7 +164,7 @@ function RoundScene({ b, now }: { b: Board; now: number }) {
     <div className="flex w-full flex-col items-center">
       <p className={cn('b-clock', left !== null && left <= 60_000 && 'hot', left !== null && left <= 10_000 && 'last')} data-testid="board-clock" aria-live="off">{left === null ? 'Open' : clock(left)}</p>
       {total && left !== null && <div className="b-track"><div className="b-fill" style={{ width: `${Math.max(0, Math.min(100, (left / total) * 100))}%` }} /></div>}
-      <p className="b-lead wide">{b.round === 1 ? 'Odd tables demo. Everyone else walks and invests.' : 'Even tables demo. Everyone else walks and invests.'}</p>
+      <p className="b-lead wide">{b.round === 1 ? 'Odd-numbered ventures demo. Everyone else walks and invests.' : 'Even-numbered ventures demo. Everyone else walks and invests.'}</p>
     </div>
   )
 }
@@ -197,7 +197,7 @@ function PitchScene({ b, now }: { b: Board; now: number }) {
         <BFace card={p} />
         <h1 className="b-title wrap" style={{ fontSize: `calc(var(--u) * ${p.name.length > 30 ? 4.6 : p.name.length > 18 ? 5.8 : 7.2})`, marginTop: 'calc(var(--u) * 2.4)' }}>{p.name}</h1>
         <p className="b-by">Built by <b>{p.builder}</b></p>
-        {p.n ? <p className="b-table">Table {pad2(p.n)}</p> : null}
+        {p.n ? <p className="b-table">Venture {pad2(p.n)}</p> : null}
       </div>
       <div className="b-timer">
         <p className="b-what">{what}</p>

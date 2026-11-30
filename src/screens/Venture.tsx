@@ -21,7 +21,7 @@ export function VentureScreen({ n }: { n: number }) {
   if (!v) {
     return (
       <main className="mx-auto max-w-2xl px-4 pt-16">
-        <h1 className="display text-title">No venture at table {n}.</h1>
+        <h1 className="display text-title">No venture has the number {n}.</h1>
         <button onClick={() => go('')} className="mt-4 text-money underline underline-offset-4">See every venture</button>
       </main>
     )
@@ -43,7 +43,7 @@ export function VentureScreen({ n }: { n: number }) {
       </header>
 
       <p className="mt-4 text-lead text-ink-soft">Built by <span className="font-semibold text-ink">{v.builder}</span></p>
-      <p className="mt-1.5 text-small text-ink-muted">Table {v.n}. Demos in round {roundWord(v.round)}.{v.partners ? ` Partner: ${v.partners}.` : ''}{v.pitching ? ' Pitching to the judges.' : ''}</p>
+      <p className="mt-1.5 text-small text-ink-muted">Venture {v.n}. Demos in round {roundWord(v.round)}.{v.partners ? ` Partner: ${v.partners}.` : ''}{v.pitching ? ' Pitching to the judges.' : ''}</p>
 
       {v.objective && <p className="mt-7 text-[1.1875rem] leading-snug tracking-tight text-ink [overflow-wrap:anywhere]">{v.objective}</p>}
 
