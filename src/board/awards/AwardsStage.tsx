@@ -50,8 +50,9 @@ const idOf = (c: Card) => (c.n != null ? `#${c.n}` : c.name)
 
 /** How a winner reads for each prize: who is big, what sits under them. Most Spark points is a person's prize. */
 function winnerLines(prize: PrizeKey, w: Winner): { main: string; sub: string | null } {
-  if (prize === 'spark') return { main: w.builder ?? w.name, sub: w.builder ? `Builder of ${w.name}` : null }
-  return { main: w.name, sub: w.builder ? `Built by ${w.builder}` : null }
+  // two names and nothing else: no "Built by", no "Builder of" (her word, 2026-11-30)
+  if (prize === 'spark') return { main: w.builder ?? w.name, sub: w.builder ? w.name : null }
+  return { main: w.name, sub: w.builder ?? null }
 }
 
 function Face({ card }: { card: Pick<Card, 'photo' | 'name' | 'builder'> }) {
@@ -149,7 +150,8 @@ function parseDetail(detail?: string): { n: number; unit: string } | null {
 
 /** What a prize's figure says: the money the top prize's winner raised, or the count the host typed for the other two. */
 function figureOf(prize: PrizeKey, w: Winner, detail?: string): { n: number | null; money: boolean; unit: string } | null {
-  if (prize === 'judgment') return w.total !== undefined ? { n: w.total, money: true, unit: 'builder credits' } : null
+  // the top prize is the dollar amount alone: the awards never say "builder credits" (her word, 2026-11-30)
+  if (prize === 'judgment') return w.total !== undefined ? { n: w.total, money: true, unit: '' } : null
   const counted = parseDetail(detail)
   if (counted) return { n: counted.n, money: false, unit: counted.unit }
   return detail?.trim() ? { n: null, money: false, unit: detail.trim() } : null
@@ -163,7 +165,7 @@ function Figure({ prize, w, detail, on, each }: { prize: PrizeKey; w: Winner; de
   return (
     <div className={cn('aw-figure', on && 'in')} data-testid="board-figure">
       {f.n !== null && <p className="aw-fig">{f.money ? usd(v) : v.toLocaleString('en-US')}</p>}
-      <p className={cn('aw-unit', f.n === null && 'lone')}>{f.unit}{each && f.money ? ' each' : ''}</p>
+      {(f.unit || (each && f.money)) && <p className={cn('aw-unit', f.n === null && 'lone')}>{f.money ? 'each' : f.unit}</p>}
     </div>
   )
 }
