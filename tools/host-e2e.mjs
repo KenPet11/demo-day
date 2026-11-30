@@ -112,7 +112,7 @@ try {
   await board.getByRole('button', { name: 'Open the board' }).click()
   await scene(board, 'welcome')
   const hello = (await board.getByTestId('board-welcome').innerText()).replace(/\s+/g, ' ')
-  check(/\d+ Ventures\. 45 Days\. Fund the builder who demos the strongest AI native judgment\./.test(hello), 'the board opens with the guide password and says welcome, in three beats', hello)
+  check(/\d+ Ventures\. 45 Days\. Fund the builder who demos the strongest AI judgment\./.test(hello), 'the board opens with the guide password and says welcome, in three beats', hello)
   check(/^\d{1,2}:\d\d [AP]M$/.test((await board.getByTestId('board-time').innerText()).trim()), 'the welcome board shows the time of day while the room waits')
   await sleep(600); await shot(board, 'board-01-welcome')
   const phone = await open({ ...devices['iPhone 14'] })

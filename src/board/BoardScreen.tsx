@@ -147,7 +147,7 @@ function Welcome({ b }: { b: Board }) {
     <div className="b-in flex flex-col items-center" data-testid="board-welcome">
       <h1 className="b-hero">Demo Day</h1>
       <p className="b-beats"><span>{b.ventures} Ventures.</span> <span>45 Days.</span></p>
-      <p className="b-charge">Fund the builder who demos the strongest AI native judgment.</p>
+      <p className="b-charge">Fund the builder who demos the strongest AI judgment.</p>
     </div>
   )
 }

@@ -71,7 +71,7 @@ export function GuideScreen() {
         <section className="pt-7 sm:pt-10">
           {/* the same three beats as the room's board, in Kendyl's words */}
           <h1 className="display text-hero" data-testid="guide-head"><span className="block">{ventures.length ? `${ventures.length} Ventures.` : 'The ventures.'}</span><span className="block">45 Days.</span></h1>
-          <p className="mt-3 max-w-[46ch] text-body text-ink-soft">Each builder runs one whole job live on Tuesday. Fund the builder who demos the strongest AI native judgment.</p>
+          <p className="mt-3 max-w-[46ch] text-body text-ink-soft">Each builder runs one whole job live on Tuesday. Fund the builder who demos the strongest AI judgment.</p>
           {yours && (
             <div className="mt-5 rounded-card border border-line-strong bg-surface p-4" data-testid="yours">
               <p className="text-body text-ink">{yours}</p>
