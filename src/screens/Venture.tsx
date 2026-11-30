@@ -4,6 +4,7 @@ import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
 import { InvestBar } from '@/screens/Invest'
+import { JudgeNote } from '@/screens/JudgeNote'
 import { ROUND_TIMES } from '@/lib/config'
 import { pad2, roundWord } from '@/lib/format'
 import { Markdown } from '@/lib/md'
@@ -41,17 +42,14 @@ export function VentureScreen({ n }: { n: number }) {
         <Face src={v.photo} name={v.builder} className="size-20 text-title sm:size-24" />
       </header>
 
-      <p className="mt-4 text-lead text-ink-soft">
-        Built by <span className="font-semibold text-ink">{v.builder}</span>
-        {v.partners ? <>, whose class partner is {v.partners}</> : null}.
-      </p>
-      <p className="mt-1.5 text-small text-ink-muted">Table {v.n}. Demos in round {roundWord(v.round)}, at {ROUND_TIMES[v.round]}.</p>
+      <p className="mt-4 text-lead text-ink-soft">Built by <span className="font-semibold text-ink">{v.builder}</span></p>
+      <p className="mt-1.5 text-small text-ink-muted">Table {v.n}. Demos in round {roundWord(v.round)}, at {ROUND_TIMES[v.round]}.{v.partners ? ` Partner: ${v.partners}.` : ''}{v.pitching ? ' Pitching to the judges.' : ''}</p>
 
-      {v.objective && <p className="mt-7 border-l-2 border-brand pl-4 text-lead leading-relaxed text-ink">{v.objective}</p>}
+      {v.objective && <p className="mt-7 text-[1.1875rem] leading-snug tracking-tight text-ink">{v.objective}</p>}
 
       {v.job ? (
         <section className="mt-9">
-          <h2 className="text-small font-semibold text-ink-muted">The job, run live</h2>
+          <h2 className="text-small font-semibold text-ink-muted">The job they run live</h2>
           <div className={long && !whole ? 'relative mt-3 max-h-56 overflow-hidden' : 'mt-3'}>
             <Markdown text={v.job} className="space-y-3 text-body leading-relaxed text-ink-soft" />
             {long && !whole && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-bg to-transparent" />}
@@ -85,6 +83,8 @@ export function VentureScreen({ n }: { n: number }) {
           )}
         </section>
       )}
+
+      <JudgeNote n={v.n} />
 
       <InvestBar venture={v} />
     </main>

@@ -1,1 +1,72 @@
-/* LOOK: Daylight. Filled in at stage 4. */
+/* LOOK: Daylight. For a bright room: a white field, black numerals, and the class's gold as the only
+   fill, on the buttons you press and the money you placed. Gold is never thin text here (it goes brown
+   on white); numbers are black. Crimson stays in the ring. */
+[data-look='daylight'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-glow: none;
+  --surface: #f5f4f2;
+  --surface-2: #eceae7;
+  --raise: #ffffff;
+  --line: rgba(20, 16, 17, 0.09);
+  --line-strong: rgba(20, 16, 17, 0.2);
+  --ink: #141011;
+  --ink-soft: #3d3537;
+  --ink-muted: #6b6164;
+  --brand: #c8283f;
+  --brand-press: #a51c30;
+  --brand-ink: #ffffff;
+  --money: #141011;
+  --money-ink: #ffffff;
+  --money-wash: #ffd690;
+  --live: #e25a2c;
+  --good: #1f8a56;
+  --bad: #c2203a;
+  --pad-bg: #ffffff;
+  --pad-glow: none;
+  --pad-ink: #141011;
+  --pad-muted: #6b6164;
+  --pad-line: rgba(20, 16, 17, 0.32);
+  --pad-key: transparent;
+  --pad-key-press: #f0eeeb;
+  --pad-field: #ffffff;
+  --amount-ink: #141011;
+  --chip-bg: #f0eeeb;
+  --chip-ink: #141011;
+  --cta: #ffb347;
+  --cta-press: #f29a1f;
+  --cta-ink: #1a0e00;
+  --pad-cta: #ffb347;
+  --pad-cta-press: #f29a1f;
+  --pad-cta-ink: #1a0e00;
+  --pad-cta-off: #f0eeeb;
+  --pad-cta-off-ink: #a39a9c;
+  --pad-focus: #141011;
+  --pad-error: #c2203a;
+  --pad-dot: #e25a2c;
+  --chip-line: transparent;
+  --font-display: 'Geist Variable', system-ui, sans-serif;
+  --font-text: 'Geist Variable', system-ui, sans-serif;
+  --font-num: 'Geist Variable', system-ui, sans-serif;
+  --font-code: 'Geist Mono Variable', ui-monospace, monospace;
+  --fs-amount: clamp(3.2rem, 16vw, 4.6rem);
+  --fs-hero: clamp(1.9rem, 8vw, 2.9rem);
+  --fs-title: 1.4rem;
+  --fs-lead: 1.0625rem;
+  --fs-body: 0.9375rem;
+  --fs-small: 0.8125rem;
+  --fs-micro: 0.6875rem;
+  --weight-display: 620;
+  --weight-amount: 600;
+  --weight-key: 500;
+  --tracking-display: -0.03em;
+  --radius-card: 14px;
+  --radius-control: 14px;
+  --radius-field: 14px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(20, 16, 17, 0.06), 0 8px 24px rgba(20, 16, 17, 0.06);
+  --shadow-sheet: 0 -12px 40px rgba(20, 16, 17, 0.16);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 220ms;
+}

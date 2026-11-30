@@ -3,8 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
-@import "./theme/looks/board.css";
 @import "./theme/looks/cash.css";
+@import "./theme/looks/board.css";
 @import "./theme/looks/daylight.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -35,7 +35,25 @@
   --color-bad: var(--bad);
   --color-pad-bg: var(--pad-bg);
   --color-pad-ink: var(--pad-ink);
+  --color-pad-muted: var(--pad-muted);
+  --color-pad-line: var(--pad-line);
   --color-pad-key: var(--pad-key);
+  --color-pad-key-press: var(--pad-key-press);
+  --color-pad-field: var(--pad-field);
+  --color-amount-ink: var(--amount-ink);
+  --color-chip: var(--chip-bg);
+  --color-chip-ink: var(--chip-ink);
+  --color-cta: var(--cta);
+  --color-cta-press: var(--cta-press);
+  --color-cta-ink: var(--cta-ink);
+  --color-pad-cta: var(--pad-cta);
+  --color-pad-cta-press: var(--pad-cta-press);
+  --color-pad-cta-ink: var(--pad-cta-ink);
+  --color-pad-cta-off: var(--pad-cta-off);
+  --color-pad-cta-off-ink: var(--pad-cta-off-ink);
+  --color-pad-error: var(--pad-error);
+  --color-pad-dot: var(--pad-dot);
+  --color-chip-line: var(--chip-line);
   --text-amount: var(--fs-amount);
   --text-hero: var(--fs-hero);
   --text-title: var(--fs-title);
@@ -46,6 +64,7 @@
   --radius-card: var(--radius-card);
   --radius-control: var(--radius-control);
   --radius-pill: var(--radius-pill);
+  --radius-field: var(--radius-field);
   --shadow-card: var(--shadow-card);
   --shadow-sheet: var(--shadow-sheet);
   --ease-app: var(--ease);
@@ -101,6 +120,9 @@
     outline: 2px solid var(--money);
     outline-offset: 2px;
   }
+  .pad :focus-visible {
+    outline-color: var(--pad-focus);
+  }
   ::selection {
     background: var(--money);
     color: var(--money-ink);
@@ -123,6 +145,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* the one moment: the money lands */
+  @keyframes land-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes land-rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .land-pop { animation: land-pop var(--dur) var(--ease) both; }
+  .land-rise { animation: land-rise var(--dur) var(--ease) 90ms both; }
   @keyframes live-pulse {
     0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 55%, transparent); }
     60% { box-shadow: 0 0 0 6px transparent; }

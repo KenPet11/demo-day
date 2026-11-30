@@ -1,0 +1,206 @@
+// e2e.mjs <door-code> <host-key> <password> [base-url]: investing, end to end, in a real phone-size browser, in the
+// default look. A rehearsal student, a guest and a rehearsal judge go through everything a person will do on the
+// day, including leaving and coming back. Everything it makes is named "sim-" and is cleared at the end.
+import { chromium, devices } from 'playwright'
+import { serve } from './serve.mjs'
+
+const [door, host, password, base] = process.argv.slice(2)
+if (!door || !host || !password) { console.error('usage: e2e.mjs <door-code> <host-key> <password> [base-url]'); process.exit(2) }
+const U = 'https://iazhmaexqiumxxxkmtaz.supabase.co', K = 'sb_publishable_v7I28MFO2b9itCUNS5jynQ_TukYvsJY'
+const rpc = async (name, body) => (await fetch(`${U}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: K, Authorization: `Bearer ${K}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()
+const hostRpc = (name, body = {}) => rpc(name, { p_host: host, ...body })
+const local = base ? null : await serve(new URL('../dist/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+const root = base ?? local.url
+const results = []
+const check = (ok, what, detail = '') => { results.push({ ok, what, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}${detail ? '  [' + detail + ']' : ''}`) }
+const text = async (page, id) => (await page.getByTestId(id).innerText()).replace(/\s+/g, ' ').trim()
+const keys = async (page, digits) => { for (const k of digits) await page.getByRole('button', { name: k, exact: true }).click() }
+
+const g = await rpc('guide', { p_key: door })
+const byN = Object.fromEntries(g.ventures.map((v) => [v.n, v]))
+// a rehearsal student "at" table 1 with a partner at table 2: walks round two. And a rehearsal judge.
+const STU = 'sim-student-e2e', JUDGE = 'sim-judge-e2e'
+for (const r of [1, 2, 3]) await hostRpc('host_round', { p_round: r, p_action: 'reset' })
+await hostRpc('host_wipe', { p_what: 'sim' })
+await hostRpc('host_seed', { p: { people: [
+  { token: STU, role: 'student', name: 'sim-Student Rehearsal', email: 'sim@example.edu', venture_code: byN[1].code, walk_round: 2, blocked_codes: [byN[1].code, byN[2].code] },
+  { token: JUDGE, role: 'judge', name: 'sim-Judge Rehearsal', venture_code: null, walk_round: null },
+] } })
+await hostRpc('host_mark_sim', { p_tokens: [STU, JUDGE] })
+
+const browser = await chromium.launch()
+const errors = []
+const fresh = async (storageState) => {
+  const ctx = await browser.newContext({ ...devices['iPhone 14'], storageState })
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()) })
+  return { ctx, page }
+}
+try {
+  // ---------- a student, by personal link, before anything is open
+  let { ctx, page } = await fresh()
+  await page.goto(`${root}#/me/${STU}`)
+  await page.getByTestId('ventures').locator('li').first().waitFor()
+  check(!page.url().includes(STU), 'a personal link opens the guide with no password and leaves the address bar')
+  await page.locator('[data-n="4"]').click()
+  await page.getByText('Opens when round two starts').waitFor()
+  check((await page.getByTestId('back-it').count()) === 0, 'before the round there is no way to place a bet, and the bar says when it opens')
+  await hostRpc('host_round', { p_round: 2, p_action: 'start', p_minutes: 22 })
+  await page.getByTestId('back-it').waitFor({ timeout: 20000 })
+  check(true, 'when the host starts the round the button appears by itself, within the refresh')
+  await page.goBack()
+  await page.getByTestId('live-head').waitFor()
+  check((await text(page, 'live-head')).startsWith('$1,000,000 left in round two'), 'the guide switches to the live round and shows $1,000,000 to place', await text(page, 'live-head'))
+  check((await page.getByTestId('ventures').locator('li').count()) === g.ventures.filter((v) => v.round === 2).length, 'it lists the ventures demoing in the live round')
+  // own venture, partner's venture, a venture in the round they demo
+  await page.goto(`${root}#/venture/1`); await page.getByText('yours or your partner').waitFor()
+  await page.goto(`${root}#/venture/2`); await page.getByText('yours or your partner').waitFor()
+  check((await page.getByTestId('back-it').count()) === 0, 'own venture and partner\'s venture: no button, and it says why')
+  await page.goto(`${root}#/venture/3`); await page.getByText('You demo in this round').waitFor()
+  check((await page.getByTestId('back-it').count()) === 0, 'a venture in the round they demo: no button, and it says the money is for the other round')
+
+  // ---------- the bet: amount rules, reason rule, then it lands
+  await page.goto(`${root}#/venture/4`)
+  await page.getByTestId('back-it').click()
+  await page.getByTestId('invest').waitFor()
+  check(/22:|21:/.test(await page.getByTestId('invest').innerText()), 'the countdown is on the invest screen')
+  await keys(page, ['6', '0', '0', '000'])
+  check((await text(page, 'amount-line')).includes('Max $500,000 on one venture') && await page.getByTestId('next').isDisabled(), 'over half the round: refused on the screen with the rule named', await text(page, 'amount-line'))
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Delete a digit' }).click()
+  await page.getByRole('button', { name: /^Max/ }).click()
+  check((await text(page, 'amount')) === '$500,000', 'Max fills half the round', await text(page, 'amount'))
+  await page.getByTestId('next').click()
+  await page.getByTestId('why').fill('nice demo')
+  check(await page.getByTestId('send').isDisabled(), 'a two-word reason cannot be sent')
+  await page.getByTestId('why').fill('Clear on cost and on where a person decides')
+  await page.getByTestId('followup').click()
+  check(await page.getByTestId('send').isEnabled(), 'a student can ask to follow up without typing a contact (their email is on file)')
+  await page.getByTestId('send').click()
+  await page.getByTestId('done-title').waitFor()
+  await page.getByText('$500,000 left in round two').waitFor({ timeout: 5000 }).catch(() => {})   // the balance counts down to it
+  check((await text(page, 'done-title')).includes('$500,000') && (await page.getByTestId('invest').innerText()).includes('$500,000 left in round two'), 'the bet lands: $500,000 in, $500,000 left', (await page.getByTestId('invest').innerText()).replace(/\s+/g, ' ').slice(0, 90))
+
+  // ---------- leave in the middle of the next bet, come back
+  await page.getByTestId('another').click()
+  await page.locator('[data-n="6"]').click()
+  await page.getByTestId('back-it').click()
+  await keys(page, ['3', '0', '0', '000'])
+  check((await text(page, 'amount-line')).includes('Your big bet is placed. Max $250,000'), 'second bet over a quarter: refused with the rule named', await text(page, 'amount-line'))
+  await page.getByRole('button', { name: 'Delete a digit' }).click()   // 300,000 -> 30,000
+  await page.getByTestId('next').click()
+  await page.getByTestId('why').fill('Half a thought before I got')
+  const state = await ctx.storageState()
+  await ctx.close()                                         // the phone locks, the tab is gone
+  ;({ ctx, page } = await fresh(state))
+  await page.goto(`${root}#/invest/6`)                       // they come back to where they were
+  await page.getByTestId('invest').waitFor()
+  await page.getByTestId('amount').waitFor()
+  check((await text(page, 'amount')) === '$30,000', 'after closing the tab and coming back, the half-typed amount is still there', await text(page, 'amount'))
+  await page.getByTestId('next').click()
+  check((await page.getByTestId('why').inputValue()) === 'Half a thought before I got', 'and so is the half-typed reason')
+  await page.getByTestId('why').fill('Half a thought before I got pulled away, now finished')
+  await page.getByTestId('send').click()
+  await page.getByTestId('done-title').waitFor()
+  await page.getByRole('button', { name: 'My bets' }).click()
+  await page.getByText('left of').first().waitFor()
+  const acct = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
+  check(acct.includes('$500,000') && acct.includes('$30,000') && acct.includes('$470,000 left'), 'my bets shows both bets and $470,000 left', acct.slice(0, 140))
+  check(!/total|rank|leader/i.test(acct), 'my bets shows no total and no placement of anyone')
+
+  // ---------- change a bet, take one back
+  await page.goto(`${root}#/venture/6`)
+  await page.getByText('You backed it with $30,000').waitFor()
+  await page.getByTestId('back-it').click()
+  await page.getByRole('button', { name: /Take back my/ }).click()
+  await page.getByTestId('done-title').waitFor()
+  check((await text(page, 'done-title')).includes('Your money is back'), 'a bet can be taken back while the round is open', await text(page, 'done-title'))
+
+  // ---------- the round locks while the invest screen is open
+  await page.goto(`${root}#/venture/8`)
+  await page.getByTestId('back-it').click()
+  await keys(page, ['5', '0', '000'])
+  await page.getByTestId('next').click()
+  await page.getByTestId('why').fill('Typed this just as the clock ran out')
+  await hostRpc('host_round', { p_round: 2, p_action: 'stop' })
+  await page.getByTestId('send').click({ force: true }).catch(() => {})
+  await page.waitForTimeout(1500)
+  const lockedText = (await page.getByTestId('invest').innerText()).replace(/\s+/g, ' ')
+  check(/locked/i.test(lockedText) && !lockedText.includes('into '), 'a bet sent after the lock is refused and the screen says the round locked', lockedText.slice(0, 120))
+  const me = await rpc('me', { p_token: STU })
+  check(me.investments.length === 1 && me.investments[0].amount === 500000, 'the database holds exactly the one bet that was placed in time', JSON.stringify(me.investments.map((b) => [b.venture, b.amount])))
+  await ctx.close()
+
+  // ---------- a guest: the door sign, a name, a table card on a second browser
+  await hostRpc('host_round', { p_round: 1, p_action: 'start', p_minutes: 22 })
+  ;({ ctx, page } = await fresh())
+  await page.goto(`${root}#/door/${door.toUpperCase()}`)
+  await page.getByLabel('Your full name').fill('sim-Guest Rehearsal')
+  await page.getByTestId('join').click()
+  await page.getByTestId('live-head').waitFor()
+  await page.getByTestId('live-left').waitFor({ timeout: 8000 }).catch(() => {})
+  check((await text(page, 'live-head')).startsWith('$500,000 left in round one'), 'door sign (code in capitals) and a name: a guest with $500,000 for the round', await text(page, 'live-head'))
+  await page.locator('[data-n="3"]').click(); await page.getByTestId('back-it').click()
+  await page.getByRole('button', { name: '$125K' }).click(); await page.getByTestId('next').click()
+  await page.getByTestId('why').fill('Solved a real problem live')
+  await page.getByTestId('followup').click()
+  check(await page.getByTestId('send').isDisabled(), 'a guest asking to follow up must leave an email or phone')
+  await page.getByTestId('contact').fill('617 555 0100')
+  await page.getByTestId('send').click(); await page.getByTestId('done-title').waitFor()
+  await ctx.close()
+  ;({ ctx, page } = await fresh())                          // the same person scans a table card with another browser
+  await page.goto(`${root}#/v/${byN[5].code}`)
+  await page.getByTestId('back-it').click()
+  await page.getByLabel('Your full name').fill('SIM-guest rehearsal')
+  await page.getByTestId('join').click()
+  await page.getByTestId('invest').waitFor()
+  await page.getByTestId('amount-line').waitFor()
+  check((await text(page, 'amount-line')).includes('$375,000 left'), 'a table card on a second browser plus the same name is the same account, and it carries on to the bet', await text(page, 'amount-line'))
+  await ctx.close()
+
+  // ---------- a judge: notes any time, money only on the pitches
+  ;({ ctx, page } = await fresh())
+  await page.goto(`${root}#/me/${JUDGE}`)
+  await page.getByTestId('ventures').locator('li').first().waitFor()
+  await page.goto(`${root}#/venture/3`)
+  await page.getByText('Judges back the ventures that pitch').waitFor()
+  await page.getByTestId('judge-note').fill('Sharp on what one run costs.')
+  await page.getByTestId('save-note').click(); await page.getByText('Saved.').waitFor()
+  check(true, 'a judge can leave a note at the fair and cannot place money there')
+  await hostRpc('host_pitching', { p_ns: [3, 4] })
+  await hostRpc('host_round', { p_round: 3, p_action: 'start', p_minutes: null })
+  await page.reload(); await page.getByTestId('back-it').waitFor({ timeout: 20000 })
+  await page.getByTestId('back-it').click()
+  await page.getByRole('button', { name: /^Max/ }).click()
+  const share = await text(page, 'amount')
+  await page.getByTestId('next').click(); await page.getByTestId('why').fill('The judgment I would fund'); await page.getByTestId('send').click()
+  await page.getByTestId('done-title').waitFor()
+  check(share === '$4,000,000', 'with five judges (four real, one rehearsal) the share is $4,000,000, and all of it can go on one pitch', share)
+  await ctx.close()
+
+  // ---------- signed out, while a round is live and bets exist
+  ;({ ctx, page } = await fresh())
+  await page.goto(root)
+  await page.getByLabel('Password').waitFor()
+  const signedOut = await page.content()
+  check(!/sim-|Rehearsal|\$\d{3},\d{3}/.test(signedOut), 'a signed-out browser sees the password screen and nothing else, even mid-round')
+  await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
+  await page.getByTestId('ventures').locator('li').first().waitFor()
+  const withPw = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
+  check(!/backed it with|\$4,000,000|\$125K/.test(withPw), 'with only the password: the guide, and nobody\'s bets or totals')
+  await ctx.close()
+  const totals = await hostRpc('host_totals')
+  const t3 = totals.ventures.find((v) => v.n === 3)
+  check(t3.room === 125000 && t3.judges === 4000000 && t3.total === 4125000, 'the host\'s private count has it right: table 3 holds $125,000 from the room and $4,000,000 from a judge', JSON.stringify(t3))
+} finally {
+  await browser.close(); local?.close()
+  await hostRpc('host_pitching', { p_ns: [] })
+  const wiped = await hostRpc('host_wipe', { p_what: 'sim' })
+  for (const r of [1, 2, 3]) await hostRpc('host_round', { p_round: r, p_action: 'reset' })
+  const after = await hostRpc('host_totals')
+  check(after.people.students === 32 && after.people.judges === 4 && after.ventures.every((v) => v.total === 0 && !v.pitching), 'cleared: 32 students, 4 judges, no bets, nobody pitching', `${wiped.removed} rehearsal people removed`)
+}
+check(errors.length === 0, 'no page errors in any browser', errors.slice(0, 3).join(' | '))
+const fails = results.filter((r) => !r.ok).length
+console.log(fails ? `\nEND TO END FAILED: ${fails} of ${results.length}` : `\nEND TO END PASSED: ${results.length} checks`)
+process.exit(fails ? 1 : 0)

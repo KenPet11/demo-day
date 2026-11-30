@@ -37,7 +37,7 @@ export function Gate() {
             className="h-13 rounded-control border-line-strong bg-surface px-4 text-lead"
           />
           {error && <p id="pw-error" role="alert" className="text-small text-bad">{error}</p>}
-          <Button type="submit" disabled={busy || !value.trim()} className="h-13 w-full rounded-control bg-brand text-lead font-semibold text-brand-ink hover:bg-brand-press">
+          <Button type="submit" disabled={busy || !value.trim()} className="h-13 w-full rounded-control bg-cta text-lead font-semibold text-cta-ink hover:bg-cta-press">
             {busy ? 'Opening' : 'Open the guide'}
           </Button>
         </form>

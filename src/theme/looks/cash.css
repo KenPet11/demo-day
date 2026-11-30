@@ -1,1 +1,72 @@
-/* LOOK: Cash. Filled in at stage 4. */
+/* LOOK: Cash (the default). Black for browsing, the class's spark gold wall to wall for the moment money
+   moves: black numerals, a black button. Two reviewers with fresh eyes passed this one and failed the others. */
+:root,
+[data-look='cash'] {
+  color-scheme: dark;
+  --bg: #0b0909;
+  --bg-glow: none;
+  --surface: #151212;
+  --surface-2: #1d1919;
+  --raise: #262121;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --ink: #fbf8f5;
+  --ink-soft: #d8cfca;
+  --ink-muted: #a89d98;
+  --brand: #e0384f;
+  --brand-press: #b82a3f;
+  --brand-ink: #ffffff;
+  --money: #ffb347;
+  --money-ink: #1a0e00;
+  --money-wash: rgba(255, 179, 71, 0.14);
+  --live: #ff6a2b;
+  --good: #5fc08f;
+  --bad: #ff8f9c;
+  --pad-bg: #ffb347;
+  --pad-glow: none;
+  --pad-ink: #1a0e00;
+  --pad-muted: rgba(26, 14, 0, 0.74);
+  --pad-line: rgba(26, 14, 0, 0.2);
+  --pad-key: rgba(26, 14, 0, 0);
+  --pad-key-press: rgba(26, 14, 0, 0.12);
+  --pad-field: rgba(255, 255, 255, 0.42);
+  --amount-ink: #1a0e00;
+  --chip-bg: rgba(26, 14, 0, 0.1);
+  --chip-ink: #1a0e00;
+  --cta: #ffb347;
+  --cta-press: #f29a1f;
+  --cta-ink: #1a0e00;
+  --pad-cta: #1a0e00;
+  --pad-cta-press: #000000;
+  --pad-cta-ink: #ffb347;
+  --pad-cta-off: rgba(26, 14, 0, 0.14);
+  --pad-cta-off-ink: rgba(26, 14, 0, 0.62);
+  --pad-focus: #1a0e00;
+  --pad-error: #8a0019;
+  --pad-dot: #b3001f;
+  --chip-line: transparent;
+  --font-display: 'Geist Variable', system-ui, sans-serif;
+  --font-text: 'Geist Variable', system-ui, sans-serif;
+  --font-num: 'Geist Variable', system-ui, sans-serif;
+  --font-code: 'Geist Mono Variable', ui-monospace, monospace;
+  --fs-amount: clamp(3.8rem, 19vw, 5.6rem);
+  --fs-hero: clamp(2.1rem, 9vw, 3.3rem);
+  --fs-title: 1.5rem;
+  --fs-lead: 1.0625rem;
+  --fs-body: 0.9375rem;
+  --fs-small: 0.8125rem;
+  --fs-micro: 0.6875rem;
+  --weight-display: 720;
+  --weight-amount: 760;
+  --weight-key: 600;
+  --tracking-display: -0.04em;
+  --radius-card: 22px;
+  --radius-control: 999px;
+  --radius-field: 22px;
+  --radius-pill: 999px;
+  --shadow-card: none;
+  --shadow-sheet: 0 -18px 60px rgba(0, 0, 0, 0.6);
+  --ease: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 120ms;
+  --dur: 320ms;
+}

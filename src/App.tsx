@@ -6,6 +6,7 @@ import { useRoute } from '@/lib/router'
 import { AccountScreen } from '@/screens/Account'
 import { Gate } from '@/screens/Gate'
 import { GuideScreen } from '@/screens/Guide'
+import { InvestScreen } from '@/screens/Invest'
 import { VentureScreen } from '@/screens/Venture'
 import { Who } from '@/screens/Who'
 
@@ -19,7 +20,7 @@ export default function App() {
   return (
     <>
       <TopBar />
-      {route.name === 'venture' ? <VentureScreen n={route.n} /> : route.name === 'account' ? <AccountScreen /> : <GuideScreen />}
+      {route.name === 'venture' ? <VentureScreen n={route.n} /> : route.name === 'invest' ? <><VentureScreen n={route.n} /><InvestScreen n={route.n} key={route.n} /></> : route.name === 'account' ? <AccountScreen /> : <GuideScreen />}
       <Who />
       <Toaster />
     </>

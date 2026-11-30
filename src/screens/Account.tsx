@@ -10,7 +10,7 @@ export function AccountScreen() {
     return (
       <main className="mx-auto max-w-2xl px-4 pt-16">
         <h1 className="display text-title">You have not picked a name yet.</h1>
-        <button onClick={() => askWho(true)} className="mt-4 text-money underline underline-offset-4">Tell us who is investing</button>
+        <button onClick={() => askWho(true)} className="mt-4 text-money underline underline-offset-4">Tell us who is backing</button>
       </main>
     )
   }

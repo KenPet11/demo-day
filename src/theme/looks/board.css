@@ -1,12 +1,12 @@
-/* LOOK: Board (the default). The Class Board's own language, brought up to a production app:
-   warm near-black, the crimson ring, spark gold for money, the ember dot for anything live.
+/* LOOK: Board. The Class Board at night, brought up to a production app: warm black,
+   gold for money AND for every action, the crimson kept for the ring alone. No washes, no key tiles:
+   the numerals carry the screen, the way the number does on the printed table cards.
    A look is this one file: every colour, type size, radius, shadow and motion value the app uses. */
-:root,
 [data-look='board'] {
   color-scheme: dark;
   /* surfaces */
   --bg: #0e0b0c;
-  --bg-glow: radial-gradient(1100px 380px at 0% -6%, rgba(165, 28, 48, 0.22), transparent 70%);
+  --bg-glow: none;
   --surface: #171314;
   --surface-2: #1f1a1b;
   --raise: #272021;
@@ -26,10 +26,32 @@
   --live: #e25a2c;
   --good: #5fc08f;
   --bad: #f07d8c;
-  /* the amount pad */
-  --pad-bg: #171314;
+  /* the invest screen: its own surface, so a look can make the money moment loud or quiet */
+  --pad-bg: #0e0b0c;
+  --pad-glow: none;
   --pad-ink: #f6f2ef;
-  --pad-key: #1f1a1b;
+  --pad-muted: #a99e9a;
+  --pad-line: rgba(255, 255, 255, 0.24);
+  --pad-key: transparent;
+  --pad-key-press: rgba(255, 255, 255, 0.14);
+  --pad-field: #171314;
+  --amount-ink: #ffb65c;
+  --chip-bg: rgba(255, 182, 92, 0.12);
+  --chip-ink: #ffb65c;
+  --cta: #ffb65c;
+  --cta-press: #f2a23c;
+  --cta-ink: #1c0f02;
+  --pad-cta: #ffb65c;
+  --pad-cta-press: #f2a23c;
+  --pad-cta-ink: #1c0f02;
+  --pad-cta-off: rgba(255, 255, 255, 0.07);
+  --pad-cta-off-ink: rgba(255, 255, 255, 0.38);
+  --pad-focus: #ffb65c;
+  --pad-error: #ff8f9c;
+  --pad-dot: #e25a2c;
+  --chip-line: transparent;
+  --weight-amount: 650;
+  --weight-key: 500;
   /* type */
   --font-display: 'Geist Variable', system-ui, sans-serif;
   --font-text: 'Geist Variable', system-ui, sans-serif;
@@ -46,7 +68,8 @@
   --tracking-display: -0.032em;
   /* shape */
   --radius-card: 16px;
-  --radius-control: 12px;
+  --radius-control: 14px;
+  --radius-field: 14px;
   --radius-pill: 999px;
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
   --shadow-sheet: 0 -18px 60px rgba(0, 0, 0, 0.6);

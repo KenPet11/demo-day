@@ -12,7 +12,7 @@ type Store = {
   account: Account | null
   offline: boolean
   whoOpen: boolean
-  askWho: (open: boolean) => void
+  askWho: (open: boolean, then?: string) => void
   unlock: (password: string) => Promise<Fail | null>
   identify: (token: string) => Promise<void>
   refresh: () => Promise<void>
@@ -36,6 +36,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [offline, setOffline] = useState(false)
   const [whoOpen, setWhoOpen] = useState(false)
   const pendingCard = useRef<string | null>(null)
+  const afterWho = useRef<string | null>(null)
   const busy = useRef(false)
 
   const loadGuide = useCallback(async (key: string): Promise<'ok' | 'denied' | 'offline'> => {
@@ -143,7 +144,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const identify = useCallback(async (t: string) => {
     session.token = t; setToken(t); setWhoOpen(false)
     await loadAccount(t)
+    if (afterWho.current) { const next = afterWho.current; afterWho.current = null; go(next) }
   }, [loadAccount])
+
+  const askWho = useCallback((open: boolean, then?: string) => {
+    afterWho.current = open ? then ?? null : null
+    setWhoOpen(open)
+  }, [])
 
   const invest = useCallback<Store['invest']>(async (venture, amount, reason, followup, contact) => {
     const t = session.token
@@ -163,7 +170,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const forget = useCallback(() => { session.token = null; setToken(null); setAccount(null) }, [])
 
-  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, whoOpen, askWho: setWhoOpen, unlock, identify, refresh, invest, note, forget }),
-    [phase, kind, token, guide, account, offline, whoOpen, unlock, identify, refresh, invest, note, forget])
+  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, whoOpen, askWho, unlock, identify, refresh, invest, note, forget }),
+    [phase, kind, token, guide, account, offline, whoOpen, askWho, unlock, identify, refresh, invest, note, forget])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
