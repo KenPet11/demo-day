@@ -20,7 +20,12 @@ function spine(): Plugin {
           if (!dir) throw new Error('AWARDS_SPINE is not set')
           if (url === '/cards.json') {
             const raw = JSON.parse(fs.readFileSync(path.join(dir, 'ventures.json'), 'utf8')) as { ventures: { table: number; venture: string; name: string; photo?: string | null }[] }
-            const cards = raw.ventures.map((v) => ({ n: v.table, name: v.venture, builder: v.name, photo: v.photo ? `/__spine/${v.photo}` : null }))
+            const cards: { n?: number; name: string; builder: string | null; photo: string | null }[] = raw.ventures.map((v) => ({ n: v.table, name: v.venture, builder: v.name, photo: v.photo ? `/__spine/${v.photo}` : null }))
+            // classmates with no venture of their own, named at run time: AWARDS_CLASSMATES="First Last=photo.jpg;Another Name"
+            for (const one of (process.env.AWARDS_CLASSMATES ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+              const [name, file] = one.split('=')
+              cards.push({ name: name.trim(), builder: null, photo: file ? `/__spine/photos/${file.trim()}` : null })
+            }
             res.setHeader('Content-Type', 'application/json')
             res.setHeader('Cache-Control', 'no-store')
             res.end(JSON.stringify(cards))
