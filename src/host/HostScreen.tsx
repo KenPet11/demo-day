@@ -242,7 +242,7 @@ function StartTab({ s, h, act, busy }: Ctx) {
       <section className={CARD} data-testid="judges-card">
         <h2 className="text-lead font-semibold tracking-tight">Judges</h2>
         <p className="mt-1.5 text-small text-ink-muted">
-          {here.length ? <><span className="font-semibold text-ink">{here.length} here, {usdShort(here[0].share)} each</span> from the panel’s $20M.</> : 'Nobody is marked here. The panel’s $20M splits among the judges who are.'}
+          {here.length ? <><span className="font-semibold text-ink">{here.length} here, {usdShort(here[0].share)} each</span> for the pitches.</> : 'Nobody is marked here. Each judge who is here has $5M for the pitches.'}
         </p>
         <ul className="mt-3 divide-y divide-line">
           {s.judges.map((j) => (
@@ -269,7 +269,6 @@ function StartTab({ s, h, act, busy }: Ctx) {
             </li>
           ))}
         </ul>
-        {s.judges.some((j) => j.placed > 0) && <p className="text-small text-ink-soft">Judges have placed money. Changing who is here re-splits every share.</p>}
       </section>
 
       <p className="px-1 text-small text-ink-muted" data-testid="counts">

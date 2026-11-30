@@ -166,12 +166,13 @@ try {
 
   // ---------- judges: who is here
   const row = hostPage.getByTestId('judges-card').locator('li').filter({ hasText: 'sim-Judge Host' })
+  await hostPage.getByTestId('judges-card').getByText('5 here, $5M each').waitFor()
   await row.getByRole('switch').click()
-  await hostPage.getByTestId('judges-card').getByText('$5M each').waitFor()
-  check(true, 'marking a judge not here re-splits the $20M among the rest', 'five judges with the rehearsal judge; four at $5M without')
+  await hostPage.getByTestId('judges-card').getByText('4 here, $5M each').waitFor()
+  check(!/20M|split/i.test(await hostPage.getByTestId('judges-card').innerText()), 'marking a judge not here takes only that judge out: the others stay at $5M each, and nothing speaks of a shared $20M', 'five here at $5M each with the rehearsal judge; four here at $5M each without')
   await shot(hostPage, 'host-3-judges')
   await row.getByRole('switch').click()
-  await hostPage.getByTestId('judges-card').getByText('$4M each').waitFor()
+  await hostPage.getByTestId('judges-card').getByText('5 here, $5M each').waitFor()
 
   // ---------- round one: a one-minute round that locks itself
   await tab(hostPage, 'rounds')

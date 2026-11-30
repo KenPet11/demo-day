@@ -307,7 +307,7 @@ try {
   await page.getByTestId('live-head').getByText(/for the pitches/).waitFor({ timeout: 10000 }).catch(() => {})
   const judgeHead = await text(page, 'live-head')
   check(/is for the pitches/.test(judgeHead) && !/You demo/.test(judgeHead), 'a judge at the fair is told their money is for the pitches, not that they demo', judgeHead)
-  check((await text(page, 'wallet')) === '$4,000,000 left, for the pitches Any amount, on any venture that pitches', 'a judge\'s strip says their share and that it has no cap', await text(page, 'wallet'))
+  check((await text(page, 'wallet')) === '$5,000,000 left, for the pitches Any amount, on any venture that pitches', 'a judge\'s strip says their share and that it has no cap', await text(page, 'wallet'))
   await page.goto(`${root}#/venture/3`)
   await page.getByText('Your share opens with the pitches').waitFor()
   check((await page.getByText('not pitching').count()) === 0, 'before the pitchers are named, no profile tells a judge it is "not pitching"')
@@ -327,7 +327,7 @@ try {
   const share = await text(page, 'amount')
   await page.getByTestId('next').click(); await page.getByTestId('why').fill('The judgment I would fund'); await page.getByTestId('send').click()
   await page.getByTestId('done-title').waitFor()
-  check(share === '$4,000,000', 'with five judges (four real, one rehearsal) the share is $4,000,000, and all of it can go on one pitch', share)
+  check(share === '$5,000,000', 'a judge has $5,000,000 however many judges there are (four real and one rehearsal here), and all of it can go on one pitch', share)
   await ctx.close()
 
   // ---------- a venture that takes feedback, not money (its builder audits the course)
@@ -403,7 +403,7 @@ try {
   check(/^Get your builder credits/.test(drawer) && /play money/.test(drawer) && /Get my builder credits/.test(drawer), 'it opens the name step under the same words, which says once that builder credits are play money', drawer.slice(0, 120))
   await page.getByTestId('just-looking').click()
   const withPw = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
-  check(!/backed it with|\$4,000,000|\$125K/.test(withPw), 'with only the password: the guide, and nobody\'s bets or totals')
+  check(!/backed it with|\$5,000,000|\$125K/.test(withPw), 'with only the password: the guide, and nobody\'s bets or totals')
   await ctx.close()
   ;({ ctx, page } = await fresh())                          // the code inside the door sign's QR, typed by hand, still works (nobody is asked to)
   await page.goto(root)
@@ -421,7 +421,7 @@ try {
   await ctx.close()
   const totals = await hostRpc('host_totals')
   const t3 = totals.ventures.find((v) => v.n === 3)
-  check(t3.room === 125000 && t3.judges === 4000000 && t3.total === 4125000, 'the host\'s private count has it right: venture 3 holds $125,000 from the room and $4,000,000 from a judge', JSON.stringify(t3))
+  check(t3.room === 125000 && t3.judges === 5000000 && t3.total === 5125000, 'the host\'s private count has it right: venture 3 holds $125,000 from the room and $5,000,000 from a judge', JSON.stringify(t3))
 } finally {
   await browser.close(); local?.close()
   await hostRpc('host_link_only', { p_on: settingWas })   // the setting goes back as it was found
