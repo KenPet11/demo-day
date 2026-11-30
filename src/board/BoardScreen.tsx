@@ -201,7 +201,8 @@ function PitchScene({ b, now }: { b: Board; now: number }) {
   const what = p.phase === 'pitch' ? 'The pitch' : p.phase === 'questions' ? 'Judges’ questions' : 'Up next'
   const span = (p.minutes ?? 3) * 60_000
   // the builder's own objective, whole: the longer it is, the smaller it is set, so the room never reads a cut sentence
-  const o = (p.objective ?? '').trim()
+  // the one sentence written for guests about this venture; failing that, the builder's objective if it is short enough to read from a seat
+  const o = (p.lead ?? '').trim() || ((p.objective ?? '').trim().length <= 200 ? (p.objective ?? '').trim() : '')
   // Sizes in board units. The card has about 27u of height for the name and the objective together, in a column about
   // 47u wide: the name takes what its length needs, and the objective is set at the largest size at which the whole of
   // it still fits under the name (look.mjs measures every venture's card against the frame).
@@ -360,10 +361,11 @@ function Podium({ prizes }: { prizes: Prize[] }) {
                   <span className="b-sealfaces">{p.winners!.map((w, k) => <BFace key={k} card={w} />)}</span>
                   <p className="b-for">{PRIZES[p.key].title}</p>
                   <h3 className="b-won">{lines.map((x) => x.main).join(' and ')}</h3>
+                  {lines.length === 1 && lines[0].sub && <p>{lines[0].sub}</p>}
                 </>
               ) : (
                 <>
-                  <span className="b-sealmark"><Mark /></span>
+                  <span className="b-sealmark"><b>{i + 1}</b></span>
                   <h3>{PRIZES[p.key].title}</h3>
                   <p>{PRIZES[p.key].line}</p>
                 </>
@@ -383,7 +385,7 @@ function Named({ prize }: { prize: PrizeKey }) {
       <p className="b-kicker">Prize {PRIZE_ORDER.indexOf(prize) + 1} of {PRIZE_ORDER.length}</p>
       <h1 className="b-title" style={fit(PRIZES[prize].title, 7.4)}>{PRIZES[prize].title}</h1>
       <p className="b-lead wide">{PRIZES[prize].line}</p>
-      {prize === 'judgment' ? <Rolling /> : <span className="b-sealmark big"><Mark /></span>}
+      {prize === 'judgment' ? <Rolling /> : <span className="b-sealmark big"><b>{PRIZE_ORDER.indexOf(prize) + 1}</b></span>}
     </div>
   )
 }
@@ -407,7 +409,7 @@ function Reveal({ prize, p }: { prize: PrizeKey; p: Prize }) {
             <p className="b-count b-gold" style={fit(usd(total), 13)} data-testid="board-count">{usd(count)}</p>
             <p className="b-lead wide">{many > 1 ? 'placed on each of the winners' : 'from the room and the judges'}</p>
           </>
-        ) : <span className="b-sealmark big opening"><Mark /></span>}
+        ) : <span className="b-sealmark big opening"><b>{PRIZE_ORDER.indexOf(prize) + 1}</b></span>}
       </div>
     )
   }

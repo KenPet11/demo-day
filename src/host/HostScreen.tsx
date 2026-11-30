@@ -348,7 +348,7 @@ function RoundCard({ s, h, act, busy, now, r }: Ctx & { r: 1 | 2 }) {
 function BoardCard({ s, h, act, busy }: Ctx) {
   return (
     <section className={CARD}>
-      <h2 className="text-lead font-semibold tracking-tight">Between things</h2>
+      <h2 className="text-lead font-semibold tracking-tight">Clear the board</h2>
       <p className="mt-1.5 text-small text-ink-muted">The board follows your taps. To clear it, put the welcome back up.</p>
       <button disabled={busy || (s.stage.scene ?? 'welcome') === 'welcome'} onClick={() => act(() => hostApi.stage(h, 'welcome'))} className={cn(QUIET, 'mt-3 w-full')} data-testid="stage-welcome">Put the welcome on the board</button>
     </section>
@@ -487,7 +487,7 @@ function PitchesTab(ctx: Ctx) {
         <p className="mt-1.5 text-small text-ink-muted">
           {announced && draft.length > 0 ? 'The room has this list. A change here stays private until you announce again.'
             : draft.length > 0 ? 'Only you see this list. Change it if you like, then announce it.'
-            : 'The list builds itself: your picks, then the four ventures the room put the most money into, in a shuffled order. Nobody sees it until you announce it.'}
+            : 'One tap builds it: your picks, then the four ventures the room put the most money into, in a shuffled order. Nobody sees it until you announce it.'}
         </p>
 
         {draft.length === 0 && (r2locked
@@ -664,7 +664,7 @@ function MoneyTab({ s, h }: Ctx) {
           </ol>
         )}
         {totals && c.bets > 0 && quiet.length > 0 && <p className="mt-3 text-small text-ink-muted" data-testid="money-quiet">{quiet.length} {quiet.length === 1 ? 'venture has' : 'ventures have'} no money yet: {quiet.map((t) => t.name).join(', ')}</p>}
-        {feedback.map((t) => <p key={t.n} className="mt-2 text-small text-ink-muted">{t.name} takes feedback, not money</p>)}
+        {feedback.map((t) => <p key={t.n} className="mt-3 border-t border-line pt-3 text-small text-ink-muted">Venture {pad2(t.n)}, {t.name}: takes feedback, not money</p>)}
       </section>
 
       <section className={CARD}>

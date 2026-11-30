@@ -97,7 +97,8 @@ try {
   await page.locator('[data-n="4"]').click()
   await page.getByText('Investing opens when round two starts.').waitFor()
   check(!/3:45|4:08/.test(await page.locator('body').innerText()), 'a profile prints no time for its round either')
-  check(/Venture 4\. Demos in round two\./.test(await page.locator('body').innerText()) && !/\btable \d/i.test(await page.locator('body').innerText()), 'a profile gives the venture\'s number as a venture number')
+  check((await text(page, 'venture-number')) === '04' && /Demos in Round two/.test(await text(page, 'facts')) && !/\btable \d/i.test(await page.locator('body').innerText()), 'a profile gives the venture\'s number as a venture number, and its round as a designed strip', await text(page, 'facts'))
+  check(!/venture canvas|job they run|Show the whole job/i.test(await page.locator('main').innerText()) && (await page.getByTestId('pitch-video').count()) <= 1, 'a profile has no "venture canvas", no job line, and one button to the pitch video')
   check((await page.getByTestId('back-it').count()) === 0, 'before the round there is no way to place a bet, and the bar says when it opens')
   await hostRpc('host_round', { p_round: 2, p_action: 'start', p_minutes: 22 })
   await page.getByTestId('back-it').waitFor({ timeout: 20000 })
@@ -273,6 +274,8 @@ try {
   await page.goto(`${root}#/me/${JUDGE}`)
   await page.getByTestId('ventures').locator('li').first().waitFor()
   await page.getByTestId('live-head').waitFor({ timeout: 20000 })
+  // the head first says only that the round is live; the judge's own line follows once their account has loaded
+  await page.getByTestId('live-head').getByText(/for the pitches/).waitFor({ timeout: 10000 }).catch(() => {})
   const judgeHead = await text(page, 'live-head')
   check(/is for the pitches/.test(judgeHead) && !/You demo/.test(judgeHead), 'a judge at the fair is told their money is for the pitches, not that they demo', judgeHead)
   await page.goto(`${root}#/venture/3`)

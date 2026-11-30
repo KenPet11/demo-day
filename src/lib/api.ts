@@ -10,8 +10,16 @@ export type Venture = {
   linkedin?: string | null
   /** A frame of their pitch video, served like the faces: a signed address that only the guide hands out. */
   thumb?: string | null
-  /** Their venture canvas in their own words, each part a whole sentence of theirs: a part they did not write is absent. */
-  canvas?: { customer?: string | null; job?: string | null; pays?: string | null } | null
+  /** The venture's page as written for a guest (spine/profiles/SCHEMA.md). The database calls the column canvas. */
+  canvas?: Profile | null
+}
+/** One fact on a venture's page: a plain line, or a figure with the line as its caption. */
+export type Fact = { figure?: string | null; text: string; why?: string | null; takes?: string | null }
+export type Profile = {
+  lead?: { text: string } | null
+  numbers?: { value: string; caption: string }[] | null
+  who_its_for?: Fact | null; ai_alone?: Fact | null; person_decides?: Fact | null; how_checked?: Fact | null; what_it_knows?: Fact | null
+  sets_apart?: Fact | null; demand?: Fact | null; money?: Fact | null; team?: Fact | null; at_the_table?: Fact | null
 }
 export type Round = { round: number; label: string; opens_at: string | null; closes_at: string | null; open: boolean }
 // students_by_link: the host's one setting. When true, a student's account opens only from their own link.
@@ -86,7 +94,7 @@ export type Winner = Card & { total?: number; room?: number; judges?: number; ba
 /** winners and detail are only there once the host has revealed the prize (the host screen always gets them). */
 export type Prize = { key: PrizeKey; status: 'hidden' | 'named' | 'revealed'; winners?: Winner[]; detail?: string }
 export type Awards = { current: PrizeKey | 'all' | null; prizes: Prize[] }
-export type Pitch = Card & { phase: 'up' | 'pitch' | 'questions'; ends_at?: string; minutes?: number; objective: string | null; order: number | null; of: number; thumb?: string | null }
+export type Pitch = Card & { phase: 'up' | 'pitch' | 'questions'; ends_at?: string; minutes?: number; objective: string | null; order: number | null; of: number; thumb?: string | null; lead?: string | null }
 export type PracticeBet = Card & { amount: number; reason: string; who: string }
 export type Practice = { on: true; bet: PracticeBet | null } | null
 export type Scene = 'welcome' | 'round' | 'lineup' | 'pitch' | 'practice' | 'awards'

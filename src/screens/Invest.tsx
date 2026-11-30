@@ -155,7 +155,7 @@ export function InvestScreen({ n }: { n: number }) {
       ) : state === 'open' ? (
         <p className="flex items-center gap-2 text-small text-pad-muted">{dot}The pitches</p>
       ) : (
-        <p className="text-small text-pad-muted">{state === 'locked' ? 'Locked' : 'Not open yet'}</p>
+        <p className="text-small text-pad-muted">{state === 'locked' ? 'Locked' : L.judge ? 'The pitches' : `Round ${roundWord(L.round)}`}</p>
       )}
     </div>
   )
@@ -207,7 +207,7 @@ export function InvestScreen({ n }: { n: number }) {
                 <button onClick={() => { setAmount(L.max); setError(null) }} className="h-11 whitespace-nowrap rounded-pill border border-chip-line bg-chip text-small font-semibold text-chip-ink" aria-label={`Max, ${usd(L.max)}`}>Max</button>
               </div>
             )}
-            <div className="mt-2 grid grid-cols-3" aria-label="Amount keypad">
+            <div className={cn('mt-2 grid grid-cols-3', state !== 'open' && 'opacity-45')} aria-label="Amount keypad">
               {KEYS.map((k) => (
                 <button key={k} onClick={() => press(k)} aria-label={k === 'del' ? 'Delete a digit' : k}
                   className="num flex h-[3.4rem] items-center justify-center rounded-control bg-pad-key text-[1.7rem] text-pad-ink transition-colors active:bg-pad-key-press" style={{ fontWeight: 'var(--weight-key)' }}>
@@ -216,7 +216,7 @@ export function InvestScreen({ n }: { n: number }) {
               ))}
             </div>
             <button disabled={!verdict.ok || state !== 'open'} onClick={() => setStep('reason')} className={cn(CTA, 'mt-2')} data-testid="next">
-              {state !== 'open' ? (state === 'locked' ? 'This round is locked' : 'Not open yet') : 'Next: say why'}
+              {state !== 'open' ? (state === 'locked' ? 'This round is locked' : L.judge ? 'Opens when the pitches start' : `Opens when round ${roundWord(L.round)} starts`) : 'Next: say why'}
             </button>
             {existing && state === 'open' && (
               <button disabled={busy} onClick={() => send(0)} className="mt-2 h-11 w-full text-small text-pad-muted underline underline-offset-4">Take back my {usd(existing.amount)}</button>

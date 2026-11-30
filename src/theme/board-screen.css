@@ -146,13 +146,16 @@
 .b-seal .b-face { width: calc(var(--u) * 9.5); height: calc(var(--u) * 9.5); font-size: calc(var(--u) * 3.2); }
 .b-seal p.b-for { margin-top: calc(var(--u) * 2); font-size: calc(var(--u) * 2.1); font-weight: 600; color: var(--b-gold); }
 .b-seal h3.b-won { margin-top: calc(var(--u) * 0.7); font-size: calc(var(--u) * 3.3); font-weight: 720; letter-spacing: -0.03em; color: var(--b-ink); overflow-wrap: anywhere; }
-.b-sealmark { display: inline-flex; width: calc(var(--u) * 8.5); height: calc(var(--u) * 8.5); }
-.b-sealmark svg { width: 100%; height: 100%; }
+/* a sealed prize: its place in the order inside a gold ring */
+.b-sealmark { display: inline-flex; align-items: center; justify-content: center; width: calc(var(--u) * 8.5); height: calc(var(--u) * 8.5); border-radius: 50%;
+  border: calc(var(--u) * 0.45) solid var(--b-gold); box-shadow: 0 0 calc(var(--u) * 3.5) rgba(255, 140, 60, 0.35), inset 0 0 calc(var(--u) * 2) rgba(255, 140, 60, 0.2); }
+.b-sealmark b { font-size: calc(var(--u) * 4.2); font-weight: 720; line-height: 1; color: var(--b-gold); }
+.b-sealmark.big b { font-size: calc(var(--u) * 5.4); }
 .b-sealmark.big { width: calc(var(--u) * 11); height: calc(var(--u) * 11); margin-top: calc(var(--u) * 2.8); }
 .b-named, .b-build { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .b-named .b-title { margin-top: calc(var(--u) * 1.2); }
 .b-build { min-height: calc(var(--u) * 26); justify-content: center; }
-.b-count { margin-top: calc(var(--u) * 1.4); font-weight: 720; letter-spacing: -0.05em; line-height: 1; white-space: nowrap; }
+.b-count { margin-top: calc(var(--u) * 1.4); font-weight: 720; letter-spacing: -0.015em; line-height: 1; white-space: nowrap; }
 .b-out { position: relative; }
 .b-burst { position: absolute; left: 50%; top: 46%; width: 0; height: 0; pointer-events: none; }
 .b-burst i { position: absolute; width: calc(var(--u) * var(--s)); height: calc(var(--u) * var(--s)); border-radius: 50%; opacity: 0;

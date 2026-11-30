@@ -275,8 +275,10 @@ try {
   await step('First up')
   await board.getByTestId('board-pitch').waitFor({ timeout: 10000 })
   check((await board.getByTestId('board-pitch-clock').innerText()).trim() === '3:00', 'the first pitcher\'s card goes up with the clock waiting at 3:00')
-  const said = (await board.getByTestId('board-pitch-objective').innerText()).replace(/\s+/g, ' ').trim()
-  check(said === (byN[lineup[0]].objective ?? '').replace(/\s+/g, ' ').trim() && said.length > 20, 'the card carries the builder\'s own objective, whole', `${said.length} characters`)
+  // the card says what the venture is: the sentence written for guests, or the builder's objective when that is short enough to read from a seat
+  const want = (byN[lineup[0]].canvas?.lead?.text ?? '').trim() || ((byN[lineup[0]].objective ?? '').trim().length <= 200 ? (byN[lineup[0]].objective ?? '').replace(/\s+/g, ' ').trim() : '')
+  const said = want ? (await board.getByTestId('board-pitch-objective').innerText()).replace(/\s+/g, ' ').trim() : ''
+  check(said === want && (await board.getByTestId('board-pitch-objective').count()) === (want ? 1 : 0), 'the card says what the venture is in one readable line, never a long paragraph', want ? `${said.length} characters` : 'this venture has no short line yet, so the card shows none')
   check((await hostRpc('host_state')).rounds[2].opens_at === null, 'a card going up does not open the judges\' money')
   await sleep(700); await shot(board, 'board-07-pitch-up'); await shot(hostPage, 'host-8-on-stage')
   await step('Start the pitch')
@@ -350,7 +352,8 @@ try {
   await sleep(2400); await shot(board, 'board-13-spark')
   await hostPage.getByTestId('name-judgment').click()
   await board.getByText('Best AI Native Judgment').waitFor({ timeout: 10000 }); await sleep(700); await shot(board, 'board-14-judgment-named')
-  check((await board.getByTestId('board-rolling').count()) === 1 && !SECRET.test(JSON.stringify(await rpc('board', { p_key: door }))), 'while the top prize is named its digits roll on the board, and the database still sends no figure')
+  // the two earlier prizes are out by now, so their winners are in what the board is sent: what must still be absent is any money figure
+  check((await board.getByTestId('board-rolling').count()) === 1 && !/"(total|room|backers)"/.test(JSON.stringify(await rpc('board', { p_key: door }))), 'while the top prize is named its digits roll on the board, and the database still sends no money figure')
   await hostPage.getByTestId('reveal-judgment').click()
   const counted = await board.getByTestId('board-count').waitFor({ timeout: 10000 }).then(() => true, () => false)
   await sleep(900); await shot(board, 'board-14b-judgment-counting')
