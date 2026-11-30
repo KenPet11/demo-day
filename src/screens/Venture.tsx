@@ -58,7 +58,7 @@ export function VentureScreen({ n }: { n: number }) {
         </section>
       ) : (
         <section className="mt-9 rounded-card border border-dashed border-line-strong p-4 text-small text-ink-muted">
-          This builder's demo card is not in yet. The job they will run live appears here when it is.
+          This builder has not posted the job they will run live yet.
         </section>
       )}
 

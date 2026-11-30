@@ -21,7 +21,7 @@ export function TopBar() {
   const showSetup = !token && (kind !== 'password' || everOpened)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-line bg-bg">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-3 px-4">
         <button onClick={() => go('')} className="flex items-center gap-2.5" aria-label="Demo Day, all ventures">
           <Mark className="size-7" />

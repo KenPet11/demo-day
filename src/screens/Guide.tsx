@@ -58,7 +58,7 @@ export function GuideScreen() {
         </section>
       )}
 
-      <div className="sticky top-14 z-20 -mx-4 mt-6 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur-md">
+      <div className="sticky top-14 z-20 -mx-4 mt-6 border-b border-line bg-bg px-4 py-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div role="tablist" aria-label="Which round" className="flex rounded-pill border border-line-strong bg-surface p-1">
             {tabs.map((t) => (
