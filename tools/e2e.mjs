@@ -93,9 +93,11 @@ try {
   const yours = await page.getByTestId('yours').innerText({ timeout: 8000 }).then((t) => t.replace(/\s+/g, ' '), () => '')
   check(/Venture 01 is yours/.test(yours) && !/table/i.test(yours) && /demo in round one, and in round two you have \$1M/.test(yours), 'before anything opens, a student\'s first screen says their venture number, their round, and which round their $1M is for', yours)
   check(!/3:45|4:08/.test(await page.locator('body').innerText()), 'the guide prints no time for a round: the day\'s times may move')
+  check((await text(page, 'wallet')) === '$1,000,000 left, for round two Up to $500K on one venture, $250K on each of the others', 'before anything opens, a strip under the top bar says what a student has left and the cap that applies to them', await text(page, 'wallet'))
   check(!/\btable \d/i.test(await page.locator('body').innerText()), 'the guide calls no venture\'s number a table number')
   await page.locator('[data-n="4"]').click()
   await page.getByText('Investing opens when round two starts.').waitFor()
+  check((await text(page, 'wallet')).startsWith('$1,000,000 left, for round two') && /Voting opens when round one starts/.test(await text(page, 'cx-vote')), 'the same strip is on a venture\'s page, and the vote for Best customer experience says when it opens', await text(page, 'cx-vote'))
   check(!/3:45|4:08/.test(await page.locator('body').innerText()), 'a profile prints no time for its round either')
   check((await text(page, 'venture-number')) === '04' && /Demos in Round two/.test(await text(page, 'facts')) && !/\btable \d/i.test(await page.locator('body').innerText()), 'a profile gives the venture\'s number as a venture number, and its round as a designed strip', await text(page, 'facts'))
   check(!/venture canvas|job they run|Show the whole job/i.test(await page.locator('main').innerText()) && (await page.getByTestId('pitch-video').count()) <= 1, 'a profile has no "venture canvas", no job line, and one button to the pitch video')
@@ -108,8 +110,8 @@ try {
   check((await text(page, 'live-head')).startsWith('$1,000,000 left in round two'), 'the guide switches to the live round and shows $1,000,000 to place', await text(page, 'live-head'))
   check((await page.getByTestId('ventures').locator('li').count()) === g.ventures.filter((v) => v.round === 2).length, 'it lists the ventures demoing in the live round')
   // own venture, partner's venture, a venture in the round they demo
-  await page.goto(`${root}#/venture/1`); await page.getByText('yours or your partner').waitFor()
-  await page.goto(`${root}#/venture/2`); await page.getByText('yours or your partner').waitFor()
+  await page.goto(`${root}#/venture/1`); await page.getByText('Your money goes to the others').waitFor()
+  await page.goto(`${root}#/venture/2`); await page.getByText('Your money goes to the others').waitFor()
   check((await page.getByTestId('back-it').count()) === 0, 'own venture and partner\'s venture: no button, and it says why')
   await page.goto(`${root}#/venture/3`); await page.getByText('You demo in this round').waitFor()
   check((await page.getByTestId('back-it').count()) === 0, 'a venture in the round they demo: no button, and it says the money is for the other round')
@@ -135,8 +137,27 @@ try {
   check(await page.getByTestId('send').isEnabled(), 'a student can ask to follow up without typing a contact (their email is on file)')
   await page.getByTestId('send').click()
   await page.getByTestId('done-title').waitFor()
-  await page.getByText('$500,000 left in round two').waitFor({ timeout: 5000 }).catch(() => {})   // the balance counts down to it
-  check((await text(page, 'done-title')).includes('$500,000') && (await page.getByTestId('invest').innerText()).includes('$500,000 left in round two'), 'the bet lands: $500,000 in, $500,000 left', (await page.getByTestId('invest').innerText()).replace(/\s+/g, ' ').slice(0, 90))
+  await page.getByTestId('invest').getByText('$500,000 left in round two').waitFor({ timeout: 20000 }).catch(() => {})   // the balance counts down to it
+  check((await text(page, 'done-title')).includes('$500,000') && (await page.getByTestId('invest').innerText()).includes('$500,000 left in round two'), 'the bet lands: $500,000 in, $500,000 left', (await page.getByTestId('invest').innerText()).replace(/\s+/g, ' ').slice(0, 200))
+  // one vote for Best customer experience, given on a venture's page
+  {
+    const v = await fresh()
+    await v.page.goto(`${root}#/me/${STU}`)
+    await v.page.getByTestId('ventures').locator('li').first().waitFor()
+    check((await text(v.page, 'wallet')).startsWith('$500,000 left in round two'), 'after a bet the strip shows what is left, on every screen', await text(v.page, 'wallet'))
+    await v.page.goto(`${root}#/venture/4`)
+    await v.page.getByTestId('cx-give').click(); await v.page.getByTestId('cx-here').waitFor({ timeout: 10000 })
+    await v.page.goto(`${root}#/venture/6`)
+    const elsewhere = await text(v.page, 'cx-vote')
+    await v.page.getByTestId('cx-move').click(); await v.page.getByTestId('cx-here').waitFor({ timeout: 10000 })
+    const votes = Object.fromEntries((await hostRpc('host_totals')).ventures.map((x) => [x.n, x.votes]))
+    check(votes[6] === 1 && votes[4] === 0 && elsewhere.includes(byN[4].name), 'one vote for Best customer experience: given on a venture\'s page, moved with one tap that says so, never two at once', `venture 4: ${votes[4]}, venture 6: ${votes[6]}`)
+    await v.page.goto(`${root}#/venture/1`); await v.page.getByTestId('cx-blocked').waitFor({ timeout: 10000 })
+    check((await v.page.getByTestId('cx-give').count()) === 0 && (await rpc('cx_vote', { p_token: STU, p_venture: 1 })).code === 'own', 'no vote for your own venture or your partner\'s: the page says so and the database refuses')
+    await v.page.goto(`${root}#/`); await v.page.getByTestId('ventures').locator('li').first().waitFor()
+    check((await v.page.getByTestId('voted-chip').count()) === 1 && !/"votes"|"voted"/.test(JSON.stringify([await rpc('guide', { p_key: door }), await rpc('board', { p_key: door })])), 'the guide marks the venture that has your vote, and nobody but the host is sent a count')
+    await v.ctx.close()
+  }
   // saved the moment it is sent: the same phone closed and opened again, and a second phone by the same link, both show it
   check(/^Saved\. Close the app and it is still here$/.test(await text(page, 'saved')), 'the receipt says the bet is saved, and that closing the app loses nothing', await text(page, 'saved'))
   {
@@ -203,6 +224,7 @@ try {
   check(/locked/i.test(lockedText) && !lockedText.includes('into '), 'a bet sent after the lock is refused and the screen says the round locked', lockedText.slice(0, 120))
   const me = await rpc('me', { p_token: STU })
   check(me.investments.length === 1 && me.investments[0].amount === 500000, 'the database holds exactly the one bet that was placed in time', JSON.stringify(me.investments.map((b) => [b.venture, b.amount])))
+  check(me.cx.state === 'closed' && me.cx.vote === 6 && (await rpc('cx_vote', { p_token: STU, p_venture: 4 })).code === 'locked', 'when round two locks the vote closes with it, and the vote that was placed stands')
   await ctx.close()
 
   // ---------- a guest: the door sign, a name, a table card on a second browser
@@ -214,6 +236,7 @@ try {
   await page.getByTestId('live-head').waitFor()
   await page.getByTestId('live-left').waitFor({ timeout: 8000 }).catch(() => {})
   check((await text(page, 'live-head')).startsWith('$500,000 left in round one'), 'door sign (code in capitals) and a name: a guest with $500,000 for the round', await text(page, 'live-head'))
+  check((await text(page, 'wallet')) === '$500,000 left in round one Up to $250K on one venture, $125K on each of the others', 'a guest\'s strip is in a guest\'s numbers', await text(page, 'wallet'))
   await page.locator('[data-n="3"]').click(); await page.getByTestId('back-it').click()
   check((await text(page, 'purse')) === 'Your round one $500,000 left of $500K Up to $250K on one venture, $125K on each of the others',
     'a guest sees their own numbers: $500K for the round, $250K on one, $125K on each of the others', await text(page, 'purse'))
@@ -259,7 +282,7 @@ try {
     const acct = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
     check(acct.includes('(guest)') && acct.includes('$500,000 left of $500,000') && !acct.includes('Clear on cost') && !acct.includes('$1,000,000'),
       'setting on: they carry on as a guest with $500,000 a round and see none of the student\'s bets', acct.slice(0, 150))
-    await page.goto(`${root}#/venture/1`); await page.getByText('yours or your partner').waitFor({ timeout: 8000 }).catch(() => {})
+    await page.goto(`${root}#/venture/1`); await page.getByText('Your money goes to the others').waitFor({ timeout: 8000 }).catch(() => {})
     check((await page.getByTestId('back-it').count()) === 0, 'setting on: that guest still cannot back the student\'s own venture')
     const roster = await rpc('roster', { p_key: password })
     const picked = await rpc('claim', { p_key: door, p_person: '00000000-0000-0000-0000-000000000000' })
@@ -278,6 +301,7 @@ try {
   await page.getByTestId('live-head').getByText(/for the pitches/).waitFor({ timeout: 10000 }).catch(() => {})
   const judgeHead = await text(page, 'live-head')
   check(/is for the pitches/.test(judgeHead) && !/You demo/.test(judgeHead), 'a judge at the fair is told their money is for the pitches, not that they demo', judgeHead)
+  check((await text(page, 'wallet')) === '$4,000,000 left, for the pitches Any amount, on any venture that pitches', 'a judge\'s strip says their share and that it has no cap', await text(page, 'wallet'))
   await page.goto(`${root}#/venture/3`)
   await page.getByText('Your share opens with the pitches').waitFor()
   check((await page.getByText('not pitching').count()) === 0, 'before the pitchers are named, no profile tells a judge it is "not pitching"')
@@ -366,8 +390,12 @@ try {
   check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'the one password, typed at the first screen, asks for a name, as the scanned door sign does')
   await page.getByTestId('just-looking').click()
   check(await page.getByLabel('Your full name').waitFor({ state: 'hidden', timeout: 8000 }).then(() => true, () => false), 'someone who only came to read can close the name step and read the guide')
-  const getIn = await contrast(page.getByRole('button', { name: 'Start backing', exact: true }))
-  check(getIn >= 4.5 && (await page.getByText(/Get your \$1M/).count()) === 0, 'the button for someone with no name yet says "Start backing" (no promise of money) and can be read', `contrast ${getIn.toFixed(1)} to 1`)
+  const getIn = await contrast(page.getByTestId('get-credits'))
+  check(getIn >= 4.5 && (await text(page, 'get-credits')) === 'Get your builder credits' && (await page.getByText(/Get your \$1M|Start backing/).count()) === 0, 'the button for someone with no name yet says what it does, "Get your builder credits", and can be read', `contrast ${getIn.toFixed(1)} to 1`)
+  await page.getByTestId('get-credits').click()
+  const drawer = (await page.locator('[role="dialog"]').innerText()).replace(/\s+/g, ' ')
+  check(/^Get your builder credits/.test(drawer) && /play money/.test(drawer) && /Get my builder credits/.test(drawer), 'it opens the name step under the same words, which says once that builder credits are play money', drawer.slice(0, 120))
+  await page.getByTestId('just-looking').click()
   const withPw = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
   check(!/backed it with|\$4,000,000|\$125K/.test(withPw), 'with only the password: the guide, and nobody\'s bets or totals')
   await ctx.close()
@@ -396,7 +424,7 @@ try {
   for (const r of [1, 2, 3]) await hostRpc('host_round', { p_round: r, p_action: 'reset' })
   await hostRpc('host_stage', { p_scene: 'reset' })   // a started round put its clock on the room's board: back to the welcome
   const after = await hostRpc('host_totals')
-  check(after.people.students === 32 && after.people.judges === 4 && after.ventures.every((v) => v.total === 0 && !v.pitching), 'cleared: 32 students, 4 judges, no bets, nobody pitching', `${wiped.removed} rehearsal people removed`)
+  check(after.people.students === 32 && after.people.judges === 4 && after.people.voted === 0 && after.ventures.every((v) => v.total === 0 && !v.pitching), 'cleared: 32 students, 4 judges, no bets, no votes, nobody pitching', `${wiped.removed} rehearsal people removed`)
 }
 check(errors.length === 0, 'no page errors in any browser', errors.slice(0, 3).join(' | '))
 const fails = results.filter((r) => !r.ok).length

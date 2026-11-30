@@ -38,7 +38,7 @@
 .b-top { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); min-height: calc(var(--u) * 3.8); }
 .b-brand { display: flex; align-items: center; gap: calc(var(--u) * 1.1); font-size: calc(var(--u) * 2.1); font-weight: 650; letter-spacing: -0.02em; white-space: nowrap; }
 .b-brand svg { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); }
-.b-brand small { font-size: 1em; font-weight: 400; color: var(--b-muted); }
+.b-brand small { margin-left: 0.6em; font-size: 1em; font-weight: 400; color: var(--b-muted); }
 .b-tag { display: inline-flex; align-items: center; gap: calc(var(--u) * 0.9); padding: calc(var(--u) * 0.55) calc(var(--u) * 1.6); border-radius: 999px;
   border: 1px solid var(--b-line); background: var(--b-panel); font-size: calc(var(--u) * 2.1); font-weight: 600; white-space: nowrap; }
 .b-tag .live-dot { width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); }

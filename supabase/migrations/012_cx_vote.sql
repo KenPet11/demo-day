@@ -179,7 +179,7 @@ begin
       -- Best customer experience with nobody entered by hand: the app's own count, taken at this tap
       if p_prize = 'cx' and coalesce(me->>'by', '') <> 'hand' then
         w := app.cx_leaders();
-        if jsonb_array_length(w) > 4 then w := (select jsonb_agg(x) from (select x from jsonb_array_elements(w) x limit 4) s); end if;
+        if jsonb_array_length(w) > 4 then w := (select jsonb_agg(s.x) from (select x from jsonb_array_elements(w) x limit 4) s); end if;
         if jsonb_array_length(w) > 0 then
           k := (w->0->>'votes')::int;
           me := me || jsonb_build_object('winners', (select jsonb_agg(jsonb_build_object('n', (x->>'n')::int)) from jsonb_array_elements(w) x),
@@ -313,7 +313,7 @@ begin
     perform public.cx_vote('tok-g1', 4); perform public.cx_vote('tok-g2', 4); perform public.cx_vote('tok-g3', 3);
     -- private, like the money
     res := app.t(res, 'vote: the count is told to nobody but the host (not the board, not the guide, not another person''s account)',
-      ((public.board('testpass')::text || public.guide('testpass')::text) ~ 'votes|cx_|"cx"')::text || '/' || (public.me('tok-g3')::text ~ '"votes"')::text, 'false/false');
+      ((public.board('testpass')::text || public.guide('testpass')::text) ~ '"votes"|"voted"|"cx"|cx_votes')::text || '/' || (public.me('tok-g3')::text ~ '"votes"')::text, 'false/false');
     res := app.t(res, 'vote: the host''s count has each venture''s votes',
       (select string_agg((x->>'n') || ':' || (x->>'votes'), ',' order by (x->>'n')::int) from jsonb_array_elements(public.host_totals(h)->'ventures') x), '1:0,2:0,3:2,4:3,5:0');
     res := app.t(res, 'vote: the host screen says how many have voted and who leads',

@@ -1,9 +1,9 @@
 import { ArrowLeft, Play, SquareArrowOutUpRight } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
-import type { Fact, Profile } from '@/lib/api'
+import type { Venture } from '@/lib/api'
 import { Feedback } from '@/screens/Feedback'
 import { InvestBar } from '@/screens/Invest'
 import { JudgeNote } from '@/screens/JudgeNote'
@@ -11,9 +11,10 @@ import { pad2, roundWord } from '@/lib/format'
 import { back, go } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
-// A venture's page, for a guest or a judge with thirty seconds and a phone. What it says about the venture is written
-// for them (one sentence, a few figures, nine short facts: spine/profiles/SCHEMA.md), never the builder's assignment
-// text. Every label below is the schema's. A fact that is missing is simply not there, label and all.
+// A venture's page. It holds only what Kendyl kept on 2026-11-30: the number and the name in gold, one line about
+// the venture, the builder (their name links to LinkedIn), the round and the partner as designed elements, one big
+// button to the pitch video, and the vote for Best customer experience. What else a guest reads about a venture is
+// being written and designed by another thread; nothing here is the builder's assignment text beyond their objective.
 const LABEL = 'text-small font-semibold text-ink-muted'
 
 /** Which half of the fair this venture demos in: two bars, the lit one is its round. */
@@ -25,75 +26,60 @@ function RoundMark({ round }: { round: 1 | 2 }) {
   )
 }
 
-/** One fact: a figure in gold with its caption reading straight on, or a plain line. */
-function FactBody({ f, strong }: { f: Fact; strong?: boolean }) {
+/** Best customer experience: one vote a person, given on a venture's own page. Never for your own or your partner's
+ *  venture; open from round one until round two locks; it moves only when the person says so. The database decides. */
+function CxVote({ v }: { v: Venture }) {
+  const { account, token, askWho, vote, guide } = useStore()
+  const { rounds, now } = useLiveRound()
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  useEffect(() => setMsg(null), [v.n])
+  if (v.feedback_only) return null
+  // the same window the database keeps: from the first round's start until round two locks
+  const second = rounds.find((r) => r.round === 2)
+  const closed = !!second?.closes_at && Date.parse(second.closes_at) <= now
+  const started = rounds.some((r) => (r.round === 1 || r.round === 2) && r.opens_at && Date.parse(r.opens_at) <= now)
+  const state = closed ? 'closed' : started ? 'open' : 'not_open'
+  const mine = account?.cx?.vote ?? null
+  const here = mine === v.n
+  const other = mine && !here ? guide?.ventures.find((x) => x.n === mine) ?? null : null
+  const blocked = account?.blocked.includes(v.n) ?? false
+  if (state === 'closed' && !here) return null
+  const cast = async (n: number | null) => {
+    if (busy) return
+    setBusy(true); setMsg(null)
+    const r = await vote(n)
+    setBusy(false)
+    if (!r.ok) setMsg(r.message)
+  }
+  const BTN = 'mt-3 inline-flex min-h-11 items-center rounded-control border-[1.5px] border-money px-5 py-2 text-left text-small font-semibold text-money active:bg-money-wash disabled:opacity-50'
   return (
-    <>
-      {f.figure ? (
-        <p className={cn('leading-snug text-ink-soft [overflow-wrap:anywhere]', strong ? 'text-lead' : 'text-body')}>
-          <span className="num mr-2 text-[1.5rem] font-semibold leading-none text-money">{f.figure}</span>{f.text}
-        </p>
+    <section className="mt-9 rounded-card border border-line-strong p-4" data-testid="cx-vote" data-state={state}>
+      <h2 className={LABEL}>Best customer experience</h2>
+      {state === 'not_open' ? (
+        <p className="mt-2 text-body text-ink-soft">Everyone has one vote. Voting opens when round one starts</p>
+      ) : state === 'closed' ? (
+        <p className="mt-2 text-body text-ink">Your vote went here</p>
+      ) : blocked ? (
+        <p className="mt-2 text-body text-ink-soft" data-testid="cx-blocked">Your vote goes to another venture, as your money does</p>
+      ) : here ? (
+        <>
+          <p className="mt-2 text-body font-semibold text-ink" data-testid="cx-here">Your one vote is here</p>
+          <button disabled={busy} onClick={() => cast(null)} className="mt-2 py-1 text-small text-ink-muted underline underline-offset-4" data-testid="cx-back">Take my vote back</button>
+        </>
+      ) : other ? (
+        <>
+          <p className="mt-2 text-body text-ink-soft">Your one vote is on <span className="font-semibold text-ink">{other.name}</span></p>
+          <button disabled={busy} onClick={() => cast(v.n)} className={BTN} data-testid="cx-move">Move my vote to this one</button>
+        </>
       ) : (
-        <p className={cn('leading-snug [overflow-wrap:anywhere]', strong ? 'text-lead text-ink' : 'text-body text-ink-soft')}>{f.text}</p>
+        <>
+          <p className="mt-2 text-body text-ink-soft">You have one vote, for the venture that treats its customer best</p>
+          <button disabled={busy} onClick={() => (token ? cast(v.n) : askWho(true, `venture/${v.n}`))} className={BTN} data-testid="cx-give">Give this venture my vote</button>
+        </>
       )}
-      {f.why && <p className="mt-1.5 text-small leading-snug text-ink-muted [overflow-wrap:anywhere]">{f.why}</p>}
-    </>
-  )
-}
-
-const REST: [keyof Profile, string][] = [
-  ['who_its_for', 'Who it’s for'], ['how_checked', 'How the work is checked'], ['what_it_knows', 'What it knows'],
-  ['sets_apart', 'What sets it apart'], ['demand', 'Demand so far'], ['money', 'How it makes money'], ['team', 'The team it takes'],
-]
-
-function ProfileBody({ p }: { p: Profile }) {
-  const numbers = (p.numbers ?? []).filter((n) => n?.value)
-  const rest = REST.map(([k, label]) => [label, p[k] as Fact | null | undefined] as const).filter(([, f]) => !!f?.text)
-  return (
-    <>
-      {numbers.length > 0 && (
-        <section className="mt-8" data-testid="so-far">
-          <h2 className={LABEL}>So far</h2>
-          <dl className={cn('mt-2.5 grid gap-x-6 gap-y-4', numbers.length === 3 ? 'sm:grid-cols-3' : numbers.length === 2 ? 'sm:grid-cols-2' : '')}>
-            {numbers.map((n, i) => (
-              <div key={i} className="flex items-baseline gap-3 border-t border-line-strong pt-3 sm:block">
-                <dt className="num shrink-0 text-[1.9rem] font-semibold leading-none text-money sm:text-[2.25rem]">{n.value}</dt>
-                <dd className="text-small leading-snug text-ink-soft sm:mt-2">{n.caption}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
-
-      {/* the pair the day's prize is about: what the AI does alone, and what a person still decides */}
-      {(p.ai_alone?.text || p.person_decides?.text) && (
-        <section className="mt-8 grid overflow-hidden rounded-card border border-line-strong sm:grid-cols-2" data-testid="judgment-pair">
-          {p.ai_alone?.text && (
-            <div className="p-4">
-              <h2 className={LABEL}>The AI does on its own</h2>
-              <div className="mt-2"><FactBody f={p.ai_alone} strong /></div>
-            </div>
-          )}
-          {p.person_decides?.text && (
-            <div className={cn('bg-money-wash p-4', p.ai_alone?.text && 'border-t border-line-strong sm:border-l sm:border-t-0')}>
-              <h2 className="text-small font-semibold text-money">A person still decides</h2>
-              <div className="mt-2"><FactBody f={p.person_decides} strong /></div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {rest.length > 0 && (
-        <dl className="mt-8 grid gap-x-8 sm:grid-cols-2" data-testid="facts-grid">
-          {rest.map(([label, f]) => (
-            <div key={label} className="border-t border-line py-3.5">
-              <dt className={LABEL}>{label}</dt>
-              <dd className="mt-1.5"><FactBody f={f!} /></dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </>
+      {msg && <p role="alert" className="mt-2 text-small text-bad">{msg}</p>}
+    </section>
   )
 }
 
@@ -112,9 +98,7 @@ export function VentureScreen({ n }: { n: number }) {
       </main>
     )
   }
-  const p = v.canvas ?? null
-  const lead = p?.lead?.text?.trim() || null
-  const table = p?.at_the_table?.text ? p.at_the_table : null
+  const line = v.canvas?.lead?.text?.trim() || v.objective
   // a partner who demos has a page of their own: their name leads there
   const partners = (v.partners ?? '').split(',').map((s) => s.trim()).filter(Boolean).map((name) => ({ name, page: guide.ventures.find((x) => x.builder === name) ?? null }))
 
@@ -127,17 +111,18 @@ export function VentureScreen({ n }: { n: number }) {
       <header className="mt-3 flex items-start gap-4">
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline gap-2.5"><span className="num text-[3.5rem] font-semibold leading-none text-money" data-testid="venture-number">{pad2(v.n)}</span><span className="text-small text-ink-muted">Venture</span></p>
-          {/* the name in the same gold as the number and the figures (her word, 2026-11-30) */}
+          {/* the name in the same gold as the number (her word, 2026-11-30) */}
           <h1 className="display mt-3 text-hero text-money [overflow-wrap:anywhere]" data-testid="venture-name">{v.name ?? 'Name to come'}</h1>
         </div>
         <Face src={v.photo} name={v.builder} className="size-20 text-title sm:size-24" />
       </header>
 
-      {lead ? (
-        <p className="mt-4 text-[1.1875rem] leading-snug tracking-tight text-ink [overflow-wrap:anywhere]" data-testid="lead">{lead}</p>
-      ) : v.objective ? (
-        <p className="mt-4 text-[1.1875rem] leading-snug tracking-tight text-ink [overflow-wrap:anywhere]" data-testid="objective">{v.objective}</p>
-      ) : null}
+      {line && (
+        <section className="mt-5" data-testid="objective">
+          <h2 className={LABEL}>Venture objective</h2>
+          <p className="mt-1.5 text-[1.1875rem] leading-snug tracking-tight text-ink [overflow-wrap:anywhere]">{line}</p>
+        </section>
+      )}
 
       <p className="mt-4 text-lead text-ink-soft" data-testid="built-by">
         Built by{' '}
@@ -169,30 +154,19 @@ export function VentureScreen({ n }: { n: number }) {
       </dl>
       {v.pitching && <p className="mt-3 inline-flex items-center gap-2 rounded-pill bg-money-wash px-3 py-1 text-small font-semibold text-money" data-testid="pitching">Pitching to the judges</p>}
 
-      {/* what a guest sees at the builder's table, and the one big way to see more: the pitch video */}
-      {(table || v.video) && (
-        <section className={cn('mt-6', table && 'rounded-card border border-line-strong p-4')} data-testid="at-the-table">
-          {table && (
-            <>
-              <h2 className={LABEL}>At the table{table.takes ? `, ${table.takes}` : ''}</h2>
-              <p className="mt-2 text-lead leading-snug text-ink [overflow-wrap:anywhere]">{table.text}</p>
-            </>
-          )}
-          {v.video && (
-            <a href={v.video} target="_blank" rel="noreferrer noopener" className={cn('flex h-14 w-full items-center justify-center gap-2.5 rounded-control bg-ink text-lead font-semibold text-bg', table && 'mt-4')} data-testid="pitch-video">
-              <Play className="size-5 fill-current" aria-hidden="true" /> Watch the pitch video
-            </a>
-          )}
-        </section>
+      {/* one big, obvious way to see more: the pitch video */}
+      {v.video && (
+        <a href={v.video} target="_blank" rel="noreferrer noopener" className="mt-6 flex h-14 w-full items-center justify-center gap-2.5 rounded-control bg-ink text-lead font-semibold text-bg" data-testid="pitch-video">
+          <Play className="size-5 fill-current" aria-hidden="true" /> Watch the pitch video
+        </a>
       )}
-
-      {p && <ProfileBody p={p} />}
-
       {v.cx_url && (
-        <a href={v.cx_url} target="_blank" rel="noreferrer noopener" className="mt-7 inline-flex h-11 items-center gap-2 rounded-pill border border-line-strong px-5 text-small font-semibold text-ink">
+        <a href={v.cx_url} target="_blank" rel="noreferrer noopener" className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-control border border-line-strong text-body font-semibold text-ink">
           <SquareArrowOutUpRight className="size-4" aria-hidden="true" /> Try what the customer sees
         </a>
       )}
+
+      <CxVote v={v} />
 
       {v.feedback_only ? <Feedback venture={v} /> : <JudgeNote n={v.n} />}
 

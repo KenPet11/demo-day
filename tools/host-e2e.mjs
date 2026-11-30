@@ -55,7 +55,9 @@ let L1, L2
 const shot = async (page, name) => {
   const over = await page.evaluate(() => { const m = document.querySelector('.board .b-main'); return m ? Math.max(m.scrollHeight - m.clientHeight, m.scrollWidth - m.clientWidth) : 0 })
   if (over > 2) tight.push(`${name} by ${over}px`)
-  await page.screenshot({ path: `${out}/${name}.png` })
+  // a picture is a record, not a check: moving things are frozen for it (the rolling digits never settle on a busy
+  // laptop, and one picture timing out must not end the rehearsal), and a picture that cannot be taken is only noted
+  await page.screenshot({ path: `${out}/${name}.png`, animations: 'disabled', timeout: 60000 }).catch((e) => console.log(`NOTE  no picture of ${name}: ${String(e).slice(0, 80)}`))
 }
 const scene = (page, want) => page.locator(`[data-testid="board"][data-scene="${want}"]`).waitFor({ timeout: 10000 })
 const tab = async (page, id) => { await page.locator(`[data-tab="${id}"]`).click(); await sleep(250) }
@@ -188,6 +190,10 @@ try {
   let landed = 0
   for (const t of guests) for (const [n, a] of r1bets) if ((await rpc('invest', { p_token: t, p_venture: n, p_amount: a, p_reason: WHY })).ok) landed++
   check(landed === 9, 'three simulated guests each back three ventures in round one', `${landed} of 9 bets`)
+  // and each gives their one vote for Best customer experience: two for venture 5, one for venture 3
+  const voted = []
+  for (const [i, n] of [[0, 5], [1, 5], [2, 3]]) voted.push((await rpc('cx_vote', { p_token: guests[i], p_venture: n })).ok)
+  check(voted.every(Boolean) && !/"votes"|"voted"/.test(JSON.stringify([await rpc('board', { p_key: door }), await rpc('guide', { p_key: door })])), 'they vote for Best customer experience in the app, and the count reaches nobody but the host')
   check(!SECRET.test(JSON.stringify(await rpc('board', { p_key: door }))), 'with money down, the board the room can load carries no total')
   await hostPage.getByTestId('extend-1').click(); await sleep(600)
   const leftAfter = (await hostRpc('host_state')).rounds[0]
@@ -315,11 +321,8 @@ try {
   await hostPage.getByTestId('winner-search-cx').waitFor()
 
   // ---------- the reveal
-  await hostPage.getByTestId('winner-search-cx').fill('05')
-  await hostPage.locator('[data-win="5"]').click()
-  await hostPage.getByTestId('winners-cx').waitFor()
-  await hostPage.getByTestId('detail-cx').fill('14 tokens')
-  await hostPage.getByTestId('prize-cx').getByRole('button', { name: 'Save' }).click()
+  const cxCount = (await hostPage.getByTestId('cx-count').innerText()).replace(/\s+/g, ' ')
+  check(/^3 votes in the app\./.test(cxCount) && cxCount.includes(`Leading: ${byN[5].name} 2, ${byN[3].name} 1`), 'the Awards tab shows the app\'s count for Best customer experience: how many voted and who leads', cxCount)
   const mate = (await hostRpc('host_state')).classmates?.[0]
   if (mate) {
     await hostPage.getByTestId('winner-search-spark').fill(mate.split(' ')[0])
@@ -341,7 +344,7 @@ try {
   check(!SECRET.test(JSON.stringify(await rpc('board', { p_key: door }))), 'naming a prize holds its winner back, on the screen and in what the database sends')
   await hostPage.getByTestId('reveal-cx').click()
   await board.getByTestId('board-reveal').waitFor({ timeout: 10000 })
-  check((await board.getByTestId('board-winner').innerText()).trim() === byN[5].name && (await board.getByText('14 tokens').count()) === 1, 'Best customer experience: the venture the host entered, with its tokens')
+  check((await board.getByTestId('board-winner').innerText()).trim() === byN[5].name && (await board.getByText('2 votes').count()) === 1, 'Best customer experience: with no winner entered by hand, the reveal takes the winner from the app\'s count')
   await sleep(2400); await shot(board, 'board-12-cx'); await phone.getByTestId('board-reveal').waitFor({ timeout: 10000 }); await sleep(2400); await shot(phone, 'phone-board-12-cx')
   await hostPage.getByTestId('name-spark').click()
   await board.getByTestId('board-prize').waitFor({ timeout: 10000 })
@@ -399,8 +402,8 @@ try {
   const count = await hostRpc('host_totals')
   const same = after.judges.length === before.judges.length && after.judges.every((j, i) => j.name === before.judges[i].name && j.present === before.judges[i].present)
   check(after.counts.bets === 0 && after.counts.students === before.counts.students && after.counts.guests === before.counts.guests && same && !after.ventures.some((v) => v.pitching) && !after.stage.scene && after.practice === null &&
-    after.prizes.prizes.every((p) => p.status === 'hidden' && !p.winners.length) && after.rounds.every((r) => !r.opens_at) && count.ventures.every((v) => v.total === 0) && (after.picks ?? []).join(',') === (before.picks ?? []).join(','),
-    'cleared: no bets, no rehearsal people, nobody pitching, a fresh board, no prize entered, every round not started, the judges and her picks as they were', `${wiped.removed} rehearsal people removed`)
+    after.prizes.prizes.every((p) => p.status === 'hidden' && !p.winners.length) && after.rounds.every((r) => !r.opens_at) && count.ventures.every((v) => v.total === 0 && v.votes === 0) && (after.picks ?? []).join(',') === (before.picks ?? []).join(','),
+    'cleared: no bets, no votes, no rehearsal people, nobody pitching, a fresh board, no prize entered, every round not started, the judges and her picks as they were', `${wiped.removed} rehearsal people removed`)
   await browser.close()
   local?.close()
 }

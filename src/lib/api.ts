@@ -30,6 +30,8 @@ export type AccountRound = Round & { money: number; spent: number; left: number;
 export type Account = {
   ok: true; now: string; person: Person; rounds: AccountRound[]; investments: Bet[]; blocked: number[]
   notes: { venture: number; body: string }[]
+  /** Best customer experience: whether voting is open, and where this person's one vote is. Never anyone else's, never a count. */
+  cx?: { state: 'not_open' | 'open' | 'closed'; vote: number | null }
 }
 export type Fail = { ok: false; code: string; message: string; left?: number; cap?: number }
 export type Result<T> = T | Fail
@@ -83,6 +85,8 @@ export const api = {
   invest: (token: string, venture: number, amount: number, reason: string, followup: boolean, contact: string | null) =>
     call<Account>('invest', { p_token: token, p_venture: venture, p_amount: amount, p_reason: reason, p_followup: followup, p_contact: contact }, 3),
   note: (token: string, venture: number, body: string) => call<Account>('note', { p_token: token, p_venture: venture, p_body: body }, 3),
+  // one vote a person for Best customer experience; null takes it back. Safe to send twice.
+  cxVote: (token: string, venture: number | null) => call<Account>('cx_vote', { p_token: token, p_venture: venture }, 3),
   // the room's board: opens with anything that opens the guide, or the host key
   board: (key: string) => call<Board>('board', { p_key: key }, 2),
 }
@@ -92,7 +96,7 @@ export type PrizeKey = 'cx' | 'spark' | 'judgment'
 export type Card = { n?: number; name: string; builder?: string | null; photo?: string | null; round?: number }
 export type Winner = Card & { total?: number; room?: number; judges?: number; backers?: number }
 /** winners and detail are only there once the host has revealed the prize (the host screen always gets them). */
-export type Prize = { key: PrizeKey; status: 'hidden' | 'named' | 'revealed'; winners?: Winner[]; detail?: string }
+export type Prize = { key: PrizeKey; status: 'hidden' | 'named' | 'revealed'; winners?: Winner[]; detail?: string; by?: 'hand' | 'count' | null }
 export type Awards = { current: PrizeKey | 'all' | null; prizes: Prize[] }
 export type Pitch = Card & { phase: 'up' | 'pitch' | 'questions'; ends_at?: string; minutes?: number; objective: string | null; order: number | null; of: number; thumb?: string | null; lead?: string | null }
 export type PracticeBet = Card & { amount: number; reason: string; who: string }
@@ -109,6 +113,8 @@ export type HostState = {
   practice: Practice; prizes: Awards
   /** the ventures she chose ahead from the pitch videos, in her order: they pitch whatever the room's money does */
   picks?: number[]
+  /** the vote for Best customer experience: whether it is open, how many have voted, who leads (host only) */
+  cx?: { state: 'not_open' | 'open' | 'closed'; voted: number; top: { n: number; votes: number }[] }
   judges: { name: string; present: boolean; share: number; placed: number }[]
   ventures: HostVenture[]
   /** students in the class with no venture of their own: still part of any list of the class */

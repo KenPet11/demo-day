@@ -133,7 +133,6 @@
 /* The host's kickoff practice: a strip across the top says so, and the app's own bars sit below it. */
 html.practice body { padding-top: 2.5rem; }
 html.practice header.sticky { top: 2.5rem; }
-html.practice .sticky.top-14 { top: 6rem; }
 html.practice .pad.fixed { top: 2.5rem; }
 html.practice .pad.fixed > div { min-height: calc(100dvh - 2.5rem); }
 

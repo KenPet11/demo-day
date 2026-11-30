@@ -70,8 +70,8 @@ export function Who() {
         ) : (
           <>
             <DrawerHeader className="items-start px-5 pt-5 !text-left">
-              <DrawerTitle className="display text-title">Who is backing?</DrawerTitle>
-              <DrawerDescription className="text-small text-ink-muted">Your name goes with your money and your reasons. Builders see who backed them.</DrawerDescription>
+              <DrawerTitle className="display text-title">Get your builder credits</DrawerTitle>
+              <DrawerDescription className="text-small text-ink-muted">Builder credits are the play money you invest today. Your name goes with them and with your reasons: builders see who backed them.</DrawerDescription>
             </DrawerHeader>
             <div className="px-5 pb-8">
               {!linkOnly && (
@@ -90,9 +90,9 @@ export function Who() {
                   <Input id="who-name" value={name} onChange={(e) => { setName(e.target.value); setError(null) }} autoComplete="name" autoCapitalize="words" enterKeyHint="go"
                     className="h-13 rounded-control border-line-strong bg-bg px-4 text-lead" />
                   <Button type="submit" data-testid="join" disabled={busy || name.trim().length < 2} className="h-13 w-full rounded-control bg-cta text-lead font-semibold text-cta-ink hover:bg-cta-press">
-                    {busy ? 'Setting up' : 'Start backing ventures'}
+                    {busy ? 'Setting up' : 'Get my builder credits'}
                   </Button>
-                  <p className="text-small text-ink-muted">You get $1,000,000 in builder credits, which is play money: $500,000 for each round.</p>
+                  <p className="text-small text-ink-muted">You get $1,000,000 in builder credits: $500,000 for each round.</p>
                   <button type="button" onClick={() => askWho(false)} data-testid="just-looking" className="h-11 w-full text-small text-ink-muted underline underline-offset-4">Just looking for now</button>
                 </form>
               ) : (

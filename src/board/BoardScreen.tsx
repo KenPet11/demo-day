@@ -76,7 +76,7 @@ export function BoardScreen() {
   return (
     <div className={cn('board', idle && 'idle')} data-testid="board" data-scene={scene}>
       <div className="b-top">
-        <span className="b-brand"><Mark /><span>Demo Day <small>· Building AI Ventures</small></span></span>
+        <span className="b-brand"><Mark /><span>Demo Day<small>Building AI Ventures</small></span></span>
         {tag && <span className="b-tag">{(liveRound || scene === 'practice') && <LiveDot />}{tag}</span>}
         {/* a room waiting for kickoff wants the time; once anything starts, this corner belongs to that scene's own clock */}
         {b && scene === 'welcome' && <span className="b-time" data-testid="board-time">{timeOfDay(now)}</span>}

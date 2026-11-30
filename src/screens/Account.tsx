@@ -52,6 +52,20 @@ export function AccountScreen() {
           </section>
         )
       })}
+      {account.cx && (
+        <section className="mt-9" data-testid="account-vote">
+          <div className="flex items-baseline justify-between border-b border-line-strong pb-2">
+            <h2 className="text-lead font-semibold">Best customer experience</h2>
+            <p className="text-small text-ink-muted">{account.cx.state === 'open' ? 'Voting is open' : account.cx.state === 'closed' ? 'Voting is closed' : 'Opens with round one'}</p>
+          </div>
+          {account.cx.vote ? (
+            <button onClick={() => go(`venture/${account.cx!.vote}`)} className="flex w-full items-baseline justify-between gap-4 border-b border-line py-3.5 text-left">
+              <span className="min-w-0"><span className="num mr-2 text-ink-muted">{pad2(account.cx.vote)}</span><span className="font-semibold">{name(account.cx.vote)}</span></span>
+              <span className="shrink-0 text-small font-semibold text-money">Your one vote</span>
+            </button>
+          ) : <p className="py-4 text-small text-ink-muted">{account.cx.state === 'closed' ? 'You did not vote' : 'Your one vote is not placed yet. Open any venture to give it'}</p>}
+        </section>
+      )}
       {/* quiet, at the very bottom of a screen nobody is on mid-bet, and it takes two taps */}
       {!asking ? (
         <button onClick={() => setAsking(true)} data-testid="start-over" className="mt-12 text-small text-ink-muted underline underline-offset-4">Not {first}? Start over on this phone</button>

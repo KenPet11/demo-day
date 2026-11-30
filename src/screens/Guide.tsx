@@ -66,12 +66,10 @@ export function GuideScreen() {
   const me = account?.person
   const own = me?.role === 'student' && me.venture ? ventures.find((v) => v.n === me.venture) : null
   const purse = (r: number) => account?.rounds.find((x) => x.round === r)?.money ?? 0
-  // the rule in this person's own numbers, as the database sent them: the one big bet and every other bet
-  const rule = (r: number) => { const x = account?.rounds.find((y) => y.round === r); return x && x.top_cap > 0 ? ` At most ${usdShort(x.top_cap)} on one venture and ${usdShort(x.other_cap)} on each of the others.` : '' }
   const yours = !account || everOpened ? null
     : judge ? (share > 0 ? `Your ${usdShort(share)} is for the pitches, after both rounds. When you visit a venture, open its page to leave the builder a note.` : null)
-    : own ? `Venture ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.${rule(3 - own.round)}`
-    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round.${rule(1)}`
+    : own ? `Venture ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.`
+    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round.`
     : null
   // no clock times on any screen: the day's times may move (her word, 2026-11-30). The countdown is the clock.
   const tabs: { id: Filter; label: string }[] = [
@@ -117,7 +115,8 @@ export function GuideScreen() {
         </section>
       )}
 
-      <div className="sticky top-14 z-20 -mx-4 mt-6 border-b border-line bg-bg px-4 py-3">
+      {/* sits exactly under the top bar, whatever that bar's height is right now (TopBar sets --bar-h) */}
+      <div className="sticky top-[var(--bar-h,3.5rem)] z-20 -mx-4 mt-6 border-b border-line bg-bg px-4 py-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div role="tablist" aria-label="Which round" className="flex rounded-pill border border-line-strong bg-surface p-1">
             {tabs.map((t) => (
@@ -146,7 +145,8 @@ export function GuideScreen() {
                     {(v.pitching || filter === 0) && <span className="shrink-0 text-micro text-ink-muted">{v.pitching ? 'Pitching' : `Round ${v.round === 1 ? 'one' : 'two'}`}</span>}
                   </span>
                   <span className="mt-0.5 block truncate text-small text-ink-soft">{v.builder}</span>
-                  {bet ? <span className="num mt-2 inline-block rounded-pill bg-money-wash px-2.5 py-0.5 text-micro font-semibold text-money">You backed it with {usdShort(bet)}</span> : null}
+                  {bet ? <span className="num mr-1.5 mt-2 inline-block rounded-pill bg-money-wash px-2.5 py-0.5 text-micro font-semibold text-money">You backed it with {usdShort(bet)}</span> : null}
+                  {account?.cx?.vote === v.n ? <span className="mt-2 inline-block rounded-pill border border-money px-2.5 py-0.5 text-micro font-semibold text-money" data-testid="voted-chip">Your customer experience vote</span> : null}
                 </span>
               </button>
               {(v.canvas?.lead?.text || v.objective) && <Objective text={v.canvas?.lead?.text || v.objective!} onOpen={() => go(`venture/${v.n}`)} />}

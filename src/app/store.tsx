@@ -19,6 +19,8 @@ export type Store = {
   refresh: () => Promise<void>
   invest: (venture: number, amount: number, reason: string, followup: boolean, contact: string | null) => Promise<Result<Account>>
   note: (venture: number, body: string) => Promise<Result<Account>>
+  /** This person's one vote for Best customer experience; null takes it back. */
+  vote: (venture: number | null) => Promise<Result<Account>>
   forget: () => void
   /** Forget this device and go back to the first screen. The person's account and bets on the server are untouched. */
   startOver: () => void
@@ -184,6 +186,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return r
   }, [])
 
+  const vote = useCallback<Store['vote']>(async (venture) => {
+    const t = session.token
+    if (!t) return { ok: false, code: 'who', message: 'Tell us who you are first.' }
+    const r = await api.cxVote(t, venture)
+    if (r.ok) setAccount(r)
+    return r
+  }, [])
+
   const forget = useCallback(() => { session.token = null; setToken(null); setAccount(null) }, [])
   const startOver = useCallback(() => {
     session.forgetDevice()
@@ -192,7 +202,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPhase('gate')
   }, [])
 
-  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, forget, startOver }),
-    [phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, forget, startOver])
+  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, vote, forget, startOver }),
+    [phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, vote, forget, startOver])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
