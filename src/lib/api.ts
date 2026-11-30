@@ -23,7 +23,11 @@ export type Profile = {
 }
 export type Round = { round: number; label: string; opens_at: string | null; closes_at: string | null; open: boolean }
 // students_by_link: the host's one setting. When true, a student's account opens only from their own link.
-export type Guide = { ok: true; now: string; updated_at: string | null; rounds: Round[]; ventures: Venture[]; students_by_link?: boolean }
+export type Guide = {
+  ok: true; now: string; updated_at: string | null; rounds: Round[]; ventures: Venture[]; students_by_link?: boolean
+  /** Students with no venture of their own: on the wall of faces at the awards. A name and a picture, nothing else. */
+  classmates?: { name: string; photo: string | null }[]
+}
 export type Person = { name: string; role: 'student' | 'guest' | 'judge'; venture: number | null; walk_round: number | null; has_email?: boolean }
 export type Bet = { venture: number; round: number; amount: number; reason: string; followup: boolean; contact: string | null; at: string }
 export type AccountRound = Round & { money: number; spent: number; left: number; top_cap: number; other_cap: number }

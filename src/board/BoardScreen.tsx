@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { LiveDot, Mark, useNow } from '@/components/bits'
-import { api, type Board, type Card, type Prize, type PrizeKey, type Winner } from '@/lib/api'
-import { clock, initials, pad2, roundWord, usd, usdShort } from '@/lib/format'
+import { api, hostApi, type Board, type Card, type Guide } from '@/lib/api'
+import { clock, initials, pad2, roundWord, usd } from '@/lib/format'
 import { hostSession } from '@/lib/host'
-import { PRIZE_ORDER, PRIZES } from '@/lib/prizes'
+import { AwardsStage } from './awards/AwardsStage'
 import { session } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
@@ -45,6 +45,28 @@ export function BoardScreen() {
     return () => clearInterval(id)
   }, [key, load])
 
+  // The awards put the whole class on the board, so the board asks once, when the awards begin, for everyone's
+  // card: each venture's number, name, builder and face, and any classmate with no venture of their own. It asks
+  // then and not earlier because a face's address is handed out to be used soon.
+  const [field, setField] = useState<Card[]>([])
+  const [fieldTry, setFieldTry] = useState(0)
+  const awardsOn = b?.scene === 'awards'
+  useEffect(() => {
+    if (!key || !awardsOn || field.length) return
+    let live = true
+    let again = 0
+    void (async () => {
+      const g = await (hostSession.key === key ? hostApi.guide(key) : api.guide(key))
+      if (!live) return
+      if (!g.ok) { again = window.setTimeout(() => setFieldTry((n) => n + 1), 3000); return }
+      const cards: Card[] = g.ventures.map((v) => ({ n: v.n, name: v.name ?? `Venture ${pad2(v.n)}`, builder: v.builder, photo: v.photo }))
+      setField([...cards, ...((g as Guide & { classmates?: Card[] }).classmates ?? [])])
+    })()
+    return () => { live = false; clearTimeout(again) }
+  }, [key, awardsOn, field.length, fieldTry])
+  // the faces are in the browser's memory before the first prize is named, so no reveal waits on a download
+  useEffect(() => { field.forEach((c) => { if (c.photo) { const im = new Image(); im.src = c.photo } }) }, [field])
+
   // keep the projector awake, and get the pointer out of the way
   useEffect(() => {
     let lock: { release: () => Promise<void> } | null = null
@@ -64,7 +86,6 @@ export function BoardScreen() {
   if (!key) return <div className="board"><div /><div className="b-main"><BoardGate onOpen={(k) => { session.key = k; setKey(k) }} /></div><div /></div>
 
   const scene = !b ? 'loading' : b.scene === 'lineup' && b.lineup.length === 0 ? 'welcome' : b.scene === 'pitch' && !b.pitch ? 'welcome' : b.scene === 'practice' && !b.practice ? 'welcome' : b.scene
-  const award = b && scene === 'awards' ? b.awards.current : null
   const round = b?.rounds.find((r) => r.round === b.round)
   const liveRound = scene === 'round' && !!round?.opens_at && (!round.closes_at || Date.parse(round.closes_at) > now)
   // the pill says only what the scene itself does not: which round the clock belongs to, which pitch this is
@@ -89,8 +110,9 @@ export function BoardScreen() {
         {b && scene === 'lineup' && <Lineup b={b} />}
         {b && scene === 'pitch' && b.pitch && <PitchScene b={b} now={now} />}
         {b && scene === 'practice' && <PracticeScene b={b} />}
-        {b && scene === 'awards' && <AwardsScene b={b} current={award ?? null} />}
       </div>
+      {/* the awards take the whole frame, under the top bar: the class's faces, then the winner */}
+      {b && scene === 'awards' && <AwardsStage awards={b.awards} field={field} />}
 
       <div className="b-foot">{b ? foot(scene, b, now).map((line) => <span key={line}>{line} </span>) : null}</div>
       {lost && <span className="b-lost" role="status">Reconnecting</span>}
@@ -261,199 +283,4 @@ function PracticeScene({ b }: { b: Board }) {
       <p className="b-quote b-in">“{bet.reason}”</p>
     </div>
   )
-}
-
-const NBSP = '\u00a0'   // holds a row open where a prize has no second line
-
-/** How a winner reads for each prize: who is big, what sits under them. */
-function winnerLines(prize: PrizeKey, w: Winner): { main: string; sub: string | null } {
-  if (prize === 'spark') return { main: w.builder ?? w.name, sub: w.builder ? `Builder of ${w.name}` : null }
-  return { main: w.name, sub: w.builder ? `Built by ${w.builder}` : null }
-}
-
-/** solo: one winner, the face beside the name, at one size whatever the name (a long name takes two lines).
- *  tie: two or more, side by side. */
-function WinnerCard({ prize, w, detail, mode }: { prize: PrizeKey; w: Winner; detail?: string; mode: 'solo' | 'tie' }) {
-  const { main, sub } = winnerLines(prize, w)
-  // one winner: the name is the biggest thing on the board, as big as its length allows on one line
-  const size: CSSProperties = { fontSize: `calc(var(--u) * ${mode === 'tie' ? 4.6 : main.length > 30 ? 4.6 : main.length > 13 ? 7.4 : main.length > 10 ? 8.4 : 11})` }
-  return (
-    <div className={cn('b-winner', mode === 'solo' && 'solo')}>
-      <span className="b-pop"><BFace card={w} /></span>
-      <div>
-        {mode === 'solo' && <p className="b-kicker b-in">{PRIZES[prize].title}</p>}
-        <h2 className="b-title wrap b-gold b-pop late" style={size} data-testid="board-winner">{main}</h2>
-        {sub && <p className="b-sub b-in">{sub}</p>}
-        {prize === 'judgment' && w.total !== undefined && (
-          <>
-            <p className="b-sum b-in">{usd(w.total)}</p>
-            <p className="b-split b-in">{usdShort(w.room ?? 0)} from the room, {usdShort(w.judges ?? 0)} from the judges</p>
-          </>
-        )}
-        {prize !== 'judgment' && detail && <p className="b-chip b-in">{detail}</p>}
-      </div>
-    </div>
-  )
-}
-
-// ------------------------------------------------------------------------------------------------ the awards
-// The high point of the day. The word "awards" is never the biggest thing on the board: a winner is. Three sealed
-// prizes wait; each one is named, builds (the top prize counts its money up), then opens on its winner.
-
-const stillBoard = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** Counts from zero to the target once, easing out, so the last digits land slowly. */
-function useCountUp(target: number, ms: number, on: boolean) {
-  const [v, setV] = useState(on ? 0 : target)
-  useEffect(() => {
-    if (!on) { setV(target); return }
-    let raf = 0
-    const t0 = performance.now()
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms)
-      const x = target * (1 - Math.pow(1 - k, 4))
-      setV(k < 1 ? Math.round(x / 1000) * 1000 : target)
-      if (k < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [target, ms, on])
-  return v
-}
-
-/** Sparks thrown from the middle of the scene, once, the moment a winner lands. Gone from the page when they have faded. */
-function Burst() {
-  const [live, setLive] = useState(true)
-  const bits = useMemo(() => Array.from({ length: 34 }, (_, i) => ({
-    a: `${Math.round((360 / 34) * i + Math.random() * 9)}deg`, d: `calc(var(--u) * ${(16 + Math.random() * 26).toFixed(1)})`,
-    s: (0.5 + Math.random() * 1.1).toFixed(2), t: `${Math.round(Math.random() * 160)}ms`,
-  })), [])
-  useEffect(() => { const t = setTimeout(() => setLive(false), 1900); return () => clearTimeout(t) }, [])
-  if (!live || stillBoard()) return null
-  return <span className="b-burst" aria-hidden="true">{bits.map((b, i) => <i key={i} style={{ '--a': b.a, '--d': b.d, '--s': b.s, '--t': b.t } as CSSProperties} />)}</span>
-}
-
-/** The money still being counted, while the top prize is named and its winner held back: every digit rolls. It shows no figure. */
-function Rolling() {
-  const shape = ['$', 'd', ',', 'd', 'd', 'd', ',', 'd', 'd', 'd']
-  return (
-    <p className="b-odo" aria-hidden="true" data-testid="board-rolling">
-      {shape.map((c, i) => c === 'd'
-        ? <span key={i} className="d"><i style={{ '--t': `${(0.45 + ((i * 7) % 5) * 0.13).toFixed(2)}s` } as CSSProperties}>{'01234567890'.split('').map((n, k) => <b key={k}>{n}</b>)}</i></span>
-        : <span key={i}>{c}</span>)}
-    </p>
-  )
-}
-
-/** Three prizes side by side: sealed until revealed, then showing who won. The opening scene of the awards. */
-function Podium({ prizes }: { prizes: Prize[] }) {
-  return (
-    <div className="b-podium" data-testid="board-podium">
-      <p className="b-kicker b-in">The awards</p>
-      <div className="b-seals">
-        {prizes.map((p, i) => {
-          const open = p.status === 'revealed' && (p.winners?.length ?? 0) > 0
-          const lines = open ? p.winners!.map((w) => winnerLines(p.key, w)) : []
-          return (
-            <div key={p.key} className={cn('b-seal b-in', open && 'open')} style={{ animationDelay: `${i * 140}ms` }}>
-              {open ? (
-                <>
-                  <span className="b-sealfaces">{p.winners!.map((w, k) => <BFace key={k} card={w} />)}</span>
-                  <p className="b-for">{PRIZES[p.key].title}</p>
-                  <h3 className="b-won">{lines.map((x) => x.main).join(' and ')}</h3>
-                  {lines.length === 1 && lines[0].sub && <p>{lines[0].sub}</p>}
-                </>
-              ) : (
-                <>
-                  <span className="b-sealmark"><b>{i + 1}</b></span>
-                  <h3>{PRIZES[p.key].title}</h3>
-                  <p>{PRIZES[p.key].line}</p>
-                </>
-              )}
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-/** A prize is named and its winner held back. */
-function Named({ prize }: { prize: PrizeKey }) {
-  return (
-    <div className="b-named b-in" data-testid="board-prize">
-      <p className="b-kicker">Prize {PRIZE_ORDER.indexOf(prize) + 1} of {PRIZE_ORDER.length}</p>
-      <h1 className="b-title" style={fit(PRIZES[prize].title, 7.4)}>{PRIZES[prize].title}</h1>
-      <p className="b-lead wide">{PRIZES[prize].line}</p>
-      {prize === 'judgment' ? <Rolling /> : <span className="b-sealmark big"><b>{PRIZE_ORDER.indexOf(prize) + 1}</b></span>}
-    </div>
-  )
-}
-
-/** The reveal: a short build (the top prize counts its money up from zero), then the winner lands, the biggest thing on the board. */
-function Reveal({ prize, p }: { prize: PrizeKey; p: Prize }) {
-  const winners = p.winners!
-  const many = winners.length
-  const total = prize === 'judgment' && winners[0].total !== undefined ? winners[0].total : null
-  const still = useMemo(stillBoard, [])
-  const build = total !== null ? 3000 : 1100
-  const [out, setOut] = useState(still)
-  useEffect(() => { if (still) return; const t = setTimeout(() => setOut(true), build); return () => clearTimeout(t) }, [still, build])
-  const count = useCountUp(total ?? 0, build - 550, !still && total !== null)
-  if (!out) {
-    return (
-      <div className="b-build" data-testid="board-build">
-        <p className="b-kicker">{PRIZES[prize].title}</p>
-        {total !== null ? (
-          <>
-            <p className="b-count b-gold" style={fit(usd(total), 13)} data-testid="board-count">{usd(count)}</p>
-            <p className="b-lead wide">{many > 1 ? 'placed on each of the winners' : 'from the room and the judges'}</p>
-          </>
-        ) : <span className="b-sealmark big opening"><b>{PRIZE_ORDER.indexOf(prize) + 1}</b></span>}
-      </div>
-    )
-  }
-  return (
-    <div className="b-out flex w-full flex-col items-center" data-testid="board-reveal">
-      <Burst />
-      <p className={cn('b-kicker b-in', many === 1 && 'b-ktop-solo')}>{PRIZES[prize].title}</p>
-      <div className="b-winners">
-        {winners.map((w, i) => <WinnerCard key={i} prize={prize} w={w} detail={p.detail} mode={many > 1 ? 'tie' : 'solo'} />)}
-      </div>
-    </div>
-  )
-}
-
-function AwardsScene({ b, current }: { b: Board; current: PrizeKey | 'all' | null }) {
-  const byKey = (k: PrizeKey) => b.awards.prizes.find((p) => p.key === k) as Prize
-  if (current === 'all') {
-    const out = PRIZE_ORDER.map(byKey).filter((p) => p.status === 'revealed' && (p.winners?.length ?? 0) > 0)
-    const longest = out.flatMap((p) => p.winners!.map((w) => winnerLines(p.key, w).main)).reduce((a, s) => (s.length > a.length ? s : a), '')
-    // a figure under every winner or under none: one prize with no number would leave a hole in the row
-    const figures = out.every((p) => p.key === 'judgment' || !!p.detail)
-    // every name at one size: a big single line when all are short, a smaller size that wraps when one is long
-    const size: CSSProperties = longest.length > 16 ? { fontSize: 'calc(var(--u) * 2.6)' } : fit(longest, 4.2)
-    return (
-      <div className="b-all" data-testid="board-all" style={{ '--cols': Math.max(out.length, 1), '--rows': figures ? 5 : 4 } as CSSProperties}>
-        {out.map((p, i) => {
-          const lines = p.winners!.map((w) => winnerLines(p.key, w))
-          const figure = p.key === 'judgment' ? (p.winners![0].total !== undefined ? usd(p.winners![0].total) : '') : p.detail ?? ''
-          const late: CSSProperties = { animationDelay: `${i * 220}ms` }   // one winner after another, left to right
-          return (
-            <div key={p.key} className="b-allcol">
-              <h3 className="b-in" style={late}>{PRIZES[p.key].title}</h3>
-              <span className="b-allfaces b-pop" style={late}>{p.winners!.map((w, k) => <BFace key={k} card={w} />)}</span>
-              <h2 className="b-title wrap b-gold b-in" style={{ ...size, ...late }} data-testid="board-winner">{lines.map((x) => x.main).join(' and ')}</h2>
-              <p className="b-sub b-in" style={late}>{lines.length === 1 && lines[0].sub ? lines[0].sub : NBSP}</p>
-              {figures && <p className="b-chip b-in" style={late}>{figure}</p>}
-            </div>
-          )
-        })}
-      </div>
-    )
-  }
-  if (!current) return <Podium prizes={PRIZE_ORDER.map(byKey)} />
-  const p = byKey(current)
-  if (p.status !== 'revealed' || !p.winners?.length) return <Named key={`${current}-named`} prize={current} />
-  return <Reveal key={`${current}-out`} prize={current} p={p} />
 }

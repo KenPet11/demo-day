@@ -60,6 +60,8 @@ const shot = async (page, name) => {
   await page.screenshot({ path: `${out}/${name}.png`, animations: 'disabled', timeout: 60000 }).catch((e) => console.log(`NOTE  no picture of ${name}: ${String(e).slice(0, 80)}`))
 }
 const scene = (page, want) => page.locator(`[data-testid="board"][data-scene="${want}"]`).waitFor({ timeout: 10000 })
+// the winner's name as the room reads it: it may stand on two or three lines
+const winnerOn = async (page) => (await page.locator('[data-testid=board-reveal] [data-testid=board-winner]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
 const tab = async (page, id) => { await page.locator(`[data-tab="${id}"]`).click(); await sleep(250) }
 const twice = async (page, first, second) => { await page.getByRole('button', { name: first }).click(); await page.getByRole('button', { name: second }).click() }
 
@@ -335,45 +337,57 @@ try {
   check(!SECRET.test(JSON.stringify(await rpc('board', { p_key: door }))), 'winners the host has entered stay off the board the room can load')
   await shot(hostPage, 'host-9-awards')
   await hostPage.getByTestId('awards-title').click()
-  await scene(board, 'awards'); await board.getByTestId('board-podium').waitFor({ timeout: 10000 }); await sleep(1200); await shot(board, 'board-10-awards-title')
-  const podium = await board.evaluate(() => { const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize); return { word: px('[data-testid=board-podium] > .b-kicker'), prize: px('.b-seal h3'), sealed: document.querySelectorAll('.b-seal:not(.open)').length } })
-  check(podium.sealed === 3 && podium.word < podium.prize, 'the awards open on three sealed prizes, and the words "The awards" are smaller than the name of any prize', JSON.stringify(podium))
+  await scene(board, 'awards'); await board.getByTestId('board-podium').waitFor({ timeout: 10000 })
+  // the wall of faces is asked for once, when the awards begin
+  const wallGuide = await rpc('guide', { p_key: door })
+  const wallWant = wallGuide.ventures.length + (wallGuide.classmates ?? []).length
+  await board.waitForFunction((n) => document.querySelectorAll('[data-testid=board-podium] .aw-tile').length === n, wallWant, { timeout: 20000 }).catch(() => {})
+  await sleep(1500); await shot(board, 'board-10-awards-title')
+  const podium = await board.evaluate(() => ({ faces: document.querySelectorAll('[data-testid=board-podium] .aw-tile').length, prizes: document.querySelectorAll('.aw-prizes .aw-tab').length, winners: document.querySelectorAll('[data-testid=board-winner]').length, figures: document.querySelectorAll('[data-testid=board-figure]').length }))
+  check(podium.faces === wallWant && wallWant >= 31 && podium.prizes === 3 && podium.winners === 0 && podium.figures === 0 && !(wallGuide.classmates ?? []).some((c) => /^sim-/.test(c.name)),
+    'the awards open on the whole class: a face for every venture and every classmate without one, the three prizes as small tabs, no winner, no figure, no rehearsal person', JSON.stringify({ ...podium, wanted: wallWant }))
   await scene(phone, 'awards'); await sleep(900); await shot(phone, 'phone-board-10-awards-title')
   await hostPage.getByTestId('name-cx').click()
   await board.getByTestId('board-prize').waitFor({ timeout: 10000 }); await sleep(700); await shot(board, 'board-11-prize-named')
   check(!SECRET.test(JSON.stringify(await rpc('board', { p_key: door }))), 'naming a prize holds its winner back, on the screen and in what the database sends')
   await hostPage.getByTestId('reveal-cx').click()
   await board.getByTestId('board-reveal').waitFor({ timeout: 10000 })
-  check((await board.getByTestId('board-winner').innerText()).trim() === byN[5].name && (await board.getByText('2 votes').count()) === 1, 'Best customer experience: with no winner entered by hand, the reveal takes the winner from the app\'s count')
+  const cxFigure = await board.waitForFunction(() => document.querySelector('[data-testid=board-figure]')?.innerText.replace(/\s+/g, ' ').trim() === '2 votes', null, { timeout: 15000 }).then(() => true, () => false)
+  check((await winnerOn(board)) === byN[5].name && cxFigure, 'Best customer experience: with no winner entered by hand, the reveal takes the winner from the app\'s count', `${await winnerOn(board)} / ${(await board.getByTestId('board-figure').innerText().catch(() => '')).replace(/\s+/g, ' ')}`)
   await sleep(2400); await shot(board, 'board-12-cx'); await phone.getByTestId('board-reveal').waitFor({ timeout: 10000 }); await sleep(2400); await shot(phone, 'phone-board-12-cx')
   await hostPage.getByTestId('name-spark').click()
   await board.getByTestId('board-prize').waitFor({ timeout: 10000 })
   await hostPage.getByTestId('reveal-spark').click()
-  await board.getByText('Most Spark points').waitFor({ timeout: 10000 })
-  await board.getByTestId('board-winner').getByText(byN[12].builder).waitFor({ timeout: 10000 })
-  check(true, 'Most Spark points: the builder is the name in lights, their venture under it')
+  await board.locator('.aw-words .aw-tab', { hasText: 'Most Spark points' }).waitFor({ timeout: 15000 })
+  check((await winnerOn(board)) === byN[12].builder && (await board.locator('.aw-words .aw-by').innerText()).includes(byN[12].name), 'Most Spark points: the builder is the name in lights, their venture under it', await winnerOn(board))
   await sleep(2400); await shot(board, 'board-13-spark')
   await hostPage.getByTestId('name-judgment').click()
-  await board.getByText('Best AI Native Judgment').waitFor({ timeout: 10000 }); await sleep(700); await shot(board, 'board-14-judgment-named')
+  await board.locator('.aw-top .aw-tab', { hasText: 'Best AI Native Judgment' }).waitFor({ timeout: 10000 }); await board.getByTestId('board-prize').waitFor({ timeout: 10000 }); await sleep(900); await shot(board, 'board-14-judgment-named')
   // the two earlier prizes are out by now, so their winners are in what the board is sent: what must still be absent is any money figure
-  check((await board.getByTestId('board-rolling').count()) === 1 && !/"(total|room|backers)"/.test(JSON.stringify(await rpc('board', { p_key: door }))), 'while the top prize is named its digits roll on the board, and the database still sends no money figure')
+  check((await board.getByTestId('board-winner').count()) === 0 && (await board.getByTestId('board-figure').count()) === 0 && !/"(total|room|backers)"/.test(JSON.stringify(await rpc('board', { p_key: door }))),
+    'while the top prize waits the board shows the class and no winner, no figure of any kind, and the database still sends no money figure')
   await hostPage.getByTestId('reveal-judgment').click()
-  const counted = await board.getByTestId('board-count').waitFor({ timeout: 10000 }).then(() => true, () => false)
-  await sleep(900); await shot(board, 'board-14b-judgment-counting')
-  check(counted, 'revealing the top prize first counts its money up on the board')
-  await board.getByTestId('board-winner').getByText(byN[lineup[1]].name).waitFor({ timeout: 10000 })
-  const sizes = await board.evaluate(() => { const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize); return { winner: px('[data-testid=board-winner]'), prize: px('.b-winner .b-kicker') } })
-  check(sizes.winner > sizes.prize * 1.5, 'then the winner lands, and the name of the winner is the biggest thing on the board', JSON.stringify(sizes))
+  const lightsOut = await board.locator('[data-testid=board-awards][data-mode=cut]').waitFor({ timeout: 10000 }).then(() => true, () => false)
+  await sleep(1500); await shot(board, 'board-14b-judgment-lights-out')
+  const darkened = await board.evaluate(() => document.querySelectorAll('.aw-tile.out').length)
+  check(lightsOut && darkened > 0, 'revealing the top prize first puts the lights out across the class', `${darkened} faces dark 1.5 seconds in`)
+  await board.getByTestId('board-reveal').waitFor({ timeout: 15000 })
+  await board.waitForFunction((want) => (document.querySelector('[data-testid=board-reveal] [data-testid=board-winner]')?.innerText ?? '').replace(/\s+/g, ' ').trim() === want, byN[lineup[1]].name, { timeout: 15000 }).catch(() => {})
+  const sizes = await board.evaluate(() => { const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize); return { winner: px('[data-testid=board-reveal] [data-testid=board-winner]'), prize: px('.aw-words .aw-tab') } })
+  check((await winnerOn(board)) === byN[lineup[1]].name && sizes.winner > sizes.prize * 1.5, 'then the winner takes the screen, and the name of the winner is the biggest thing on the board', JSON.stringify(sizes))
   const totals = (await hostRpc('host_totals')).ventures
   const sent = await rpc('board', { p_key: door })
   const won = sent.awards.prizes[2].winners
   check(totals[0].n === lineup[1] && won.length === 1 && won[0].n === lineup[1] && won[0].total === totals[0].total && (JSON.stringify(sent).match(/"total"/g) ?? []).length === 1,
     'Best AI Native Judgment: the most money, the room\'s and the judges\' together, and only the winner\'s total leaves the database', `venture ${won[0].n}: $${won[0].total.toLocaleString('en-US')} ($${won[0].room.toLocaleString('en-US')} room + $${won[0].judges.toLocaleString('en-US')} judges); the room alone had venture 3 ahead`)
-  await sleep(2400); await shot(board, 'board-15-judgment'); await phone.getByTestId('board-reveal').waitFor({ timeout: 10000 }); await sleep(2400); await shot(phone, 'phone-board-15-judgment'); await shot(hostPage, 'host-10-awards-out')
+  const figureWant = `$${won[0].total.toLocaleString('en-US')} builder credits`
+  const figureOk = await board.waitForFunction((want) => (document.querySelector('[data-testid=board-figure]')?.innerText ?? '').replace(/\s+/g, ' ').trim() === want, figureWant, { timeout: 15000 }).then(() => true, () => false)
+  check(figureOk, 'the one figure on the board is the winner\'s own total, counted up to what the database sent', `${(await board.getByTestId('board-figure').innerText().catch(() => '')).replace(/\s+/g, ' ')} / wanted ${figureWant}`)
+  await sleep(1200); await shot(board, 'board-15-judgment'); await phone.getByTestId('board-reveal').waitFor({ timeout: 15000 }); await sleep(2400); await shot(phone, 'phone-board-15-judgment'); await shot(hostPage, 'host-10-awards-out')
   await hostPage.getByTestId('awards-all').click()
   await board.getByTestId('board-all').waitFor({ timeout: 10000 })
   await sleep(1300); await shot(board, 'board-16-all'); await phone.getByTestId('board-all').waitFor({ timeout: 10000 }); await sleep(1300); await shot(phone, 'phone-board-16-all')
-  check((await board.getByTestId('board-all').locator('h3').count()) === 3, 'all three winners share one board for the photo')
+  check((await board.locator('[data-testid=board-all] [data-testid=board-winner]').count()) === 3, 'all three winners share one board for the photo')
   // the same two boards with the longest venture name as a winner
   await hostRpc('host_prize', { p_prize: 'cx', p_action: 'set', p_winners: [{ n: L1 }], p_detail: '14 tokens' })
   await hostRpc('host_prize', { p_prize: 'cx', p_action: 'reveal' })
