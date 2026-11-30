@@ -144,7 +144,7 @@ try {
   for (const k of ['2', '5', '0', '000']) await hostPage.getByRole('button', { name: k, exact: true }).click()
   await sleep(400); await shot(hostPage, 'practice-2-amount')
   await hostPage.getByTestId('next').click()
-  await hostPage.getByTestId('why').fill('The demo ran the whole job live in front of me')
+  await hostPage.locator('[data-testid=invest] [data-testid=why]').fill('The demo ran the whole job live in front of me')
   await sleep(500); await shot(hostPage, 'practice-3-why')
   await hostPage.getByTestId('send').click()
   await hostPage.getByTestId('done-title').waitFor()
@@ -286,7 +286,7 @@ try {
   await board.getByTestId('board-pitch').waitFor({ timeout: 10000 })
   check((await board.getByTestId('board-pitch-clock').innerText()).trim() === '3:00', 'the first pitcher\'s card goes up with the clock waiting at 3:00')
   // the card says what the venture is: the sentence written for guests, or the builder's objective when that is short enough to read from a seat
-  const want = (byN[lineup[0]].canvas?.lead?.text ?? '').trim() || ((byN[lineup[0]].objective ?? '').trim().length <= 200 ? (byN[lineup[0]].objective ?? '').replace(/\s+/g, ' ').trim() : '')
+  const want = (byN[lineup[0]].story?.line ?? '').replace(/\s+/g, ' ').trim() || (byN[lineup[0]].canvas?.lead?.text ?? '').trim() || ((byN[lineup[0]].objective ?? '').trim().length <= 200 ? (byN[lineup[0]].objective ?? '').replace(/\s+/g, ' ').trim() : '')
   const said = want ? (await board.getByTestId('board-pitch-objective').innerText()).replace(/\s+/g, ' ').trim() : ''
   check(said === want && (await board.getByTestId('board-pitch-objective').count()) === (want ? 1 : 0), 'the card says what the venture is in one readable line, never a long paragraph', want ? `${said.length} characters` : 'this venture has no short line yet, so the card shows none')
   check((await hostRpc('host_state')).rounds[2].opens_at === null, 'a card going up does not open the judges\' money')
