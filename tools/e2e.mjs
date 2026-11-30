@@ -320,7 +320,7 @@ try {
   await page.getByLabel('Password').fill(door); await page.getByRole('button', { name: 'Open the guide' }).click()
   check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'after starting over, the door sign\'s code still leads to the name step')
   await page.getByTestId('just-looking').click()
-  await page.goto(`${root}#/account`)
+  await page.getByTestId('guide-start-over').click()   // someone with no name yet finds the way out under the guide
   await page.getByTestId('start-over').click()   // nobody to forget: one tap
   await page.getByTestId('gate').waitFor({ timeout: 8000 })
   await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()

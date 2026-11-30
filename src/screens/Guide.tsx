@@ -121,6 +121,7 @@ export function GuideScreen() {
         })}
       </ul>
       {guide && shown.length === 0 && <p className="py-12 text-center text-ink-muted">Nothing matches. Clear the search to see every venture.</p>}
+      {guide && <p className="mt-12 text-center text-small text-ink-muted"><button onClick={() => go('account')} data-testid="guide-start-over" className="underline underline-offset-4">Not you? Start over on this phone</button></p>}
       {!guide && <ul className="mt-2 space-y-3" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <li key={i} className="h-20 animate-pulse rounded-card bg-surface" />)}</ul>}
     </main>
   )
