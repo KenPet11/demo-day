@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
-import { EVENT_DAY_STARTS } from '@/lib/config'
 import { pad2, roundWord, usd, usdShort } from '@/lib/format'
 import { go } from '@/lib/router'
 import { cn } from '@/lib/utils'
@@ -28,7 +27,10 @@ export function GuideScreen() {
     return ventures.filter((v) => (filter === 0 || (filter === 3 ? v.pitching : v.round === filter)) &&
       (!needle || `${v.name ?? ''} ${v.builder ?? ''} ${v.n}`.toLowerCase().includes(needle)))
   }, [ventures, filter, q])
-  const updated = guide?.updated_at ? new Date(guide.updated_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null
+  // "Last changed Mon, Nov 30, 10:19 AM": the day and the time the profiles last moved, on Eastern time wherever the phone is
+  const updated = guide?.updated_at
+    ? new Date(guide.updated_at).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+    : null
   // Before anything has opened, a person who is known gets their own day in one line: their venture's number and round,
   // when their money opens and how much it is.
   const everOpened = (guide?.rounds ?? []).some((r) => r.opens_at)
@@ -71,15 +73,15 @@ export function GuideScreen() {
         <section className="pt-7 sm:pt-10">
           {/* the same three beats as the room's board, in Kendyl's words */}
           <h1 className="display text-hero" data-testid="guide-head"><span className="block">{ventures.length ? `${ventures.length} Ventures.` : 'The ventures.'}</span><span className="block">45 Days.</span></h1>
-          <p className="mt-3 max-w-[46ch] text-body text-ink-soft">Each builder runs one whole job live on Tuesday. Fund the builder who demos the strongest AI judgment.</p>
+          <p className="mt-3 max-w-[30ch] text-lead font-medium leading-snug text-ink [text-wrap:balance]" data-testid="guide-charge">Fund the Builder who demonstrates the strongest AI judgment.</p>
           {yours && (
             <div className="mt-5 rounded-card border border-line-strong bg-surface p-4" data-testid="yours">
               <p className="text-body text-ink">{yours}</p>
               {own && <button onClick={() => go(`venture/${own.n}`)} className="mt-2 text-small font-semibold text-money underline underline-offset-4">Check your page</button>}
             </div>
           )}
-          {/* true until Demo Day itself: from midnight Eastern on December 1 the line is gone, with nobody having to remember */}
-          {Date.now() < EVENT_DAY_STARTS && <p className="mt-2 text-small text-ink-muted" data-testid="updating">Profiles are being updated today.{updated ? ` Last change ${updated}.` : ''}</p>}
+          {/* a label, not a sentence: no full stop (her word, 2026-11-30) */}
+          {updated && <p className="mt-4 text-small text-ink-muted" data-testid="last-changed">Last changed {updated}</p>}
           {offline && <p role="status" className="mt-3 rounded-control border border-line-strong bg-surface px-3 py-2 text-small text-ink-soft">You are offline. This is the last guide this phone loaded.</p>}
         </section>
       )}

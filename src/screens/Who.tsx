@@ -106,7 +106,7 @@ export function Who() {
                       </li>
                     ))}
                     {people && matches.length === 0 && <li className="py-6 text-small text-ink-muted">No student by that name. Mentors and guests use the other tab.</li>}
-                    {!people && !error && <li className="py-6 text-small text-ink-muted">Loading the class list.</li>}
+                    {!people && !error && <li className="py-6 text-small text-ink-muted">Loading the class list</li>}
                   </ul>
                 </div>
               )}

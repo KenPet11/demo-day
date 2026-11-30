@@ -147,7 +147,7 @@ function Welcome({ b }: { b: Board }) {
     <div className="b-in flex flex-col items-center" data-testid="board-welcome">
       <h1 className="b-hero">Demo Day</h1>
       <p className="b-beats"><span>{b.ventures} Ventures.</span> <span>45 Days.</span></p>
-      <p className="b-charge">Fund the builder who demos the strongest AI judgment.</p>
+      <p className="b-charge">Fund the Builder who demonstrates the strongest AI judgment.</p>
     </div>
   )
 }
@@ -156,7 +156,7 @@ function RoundScene({ b, now }: { b: Board; now: number }) {
   const r = b.rounds.find((x) => x.round === b.round)
   const name = `Round ${roundWord(b.round ?? 1)}`
   if (!r?.opens_at) {
-    return <div className="b-in flex flex-col items-center"><h1 className="b-hero">{name}</h1><p className="b-lead">Starting in a moment.</p></div>
+    return <div className="b-in flex flex-col items-center"><h1 className="b-hero">{name}</h1><p className="b-lead">Starting in a moment</p></div>
   }
   const left = r.closes_at ? Date.parse(r.closes_at) - now : null
   if (left !== null && left <= 0) {

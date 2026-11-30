@@ -64,14 +64,16 @@ const fresh = async (storageState) => {
 }
 try {
   let ctx, page
-  // ---------- "being updated today" is true until Demo Day itself: gone from midnight Eastern on December 1
-  for (const [when, shows] of [['2026-11-30T23:59:00-05:00', 1], ['2026-12-01T00:01:00-05:00', 0]]) {
+  // ---------- the guide's head: her line and nothing longer, and "Last changed" with the day and time, no full stop
+  {
     ;({ ctx, page } = await fresh())
-    await page.clock.setFixedTime(new Date(when))
     await page.goto(root); await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
+    await page.getByTestId('just-looking').click({ timeout: 20000 }).catch(() => {})
     await page.getByTestId('ventures').locator('li').first().waitFor()
-    check((await page.getByTestId('updating').count()) === shows && (await page.getByTestId('guide-head').count()) === 1,
-      shows ? 'one minute before Demo Day the guide still says its profiles are being updated today' : 'one minute into Demo Day (Eastern) that line is gone, with nobody touching anything')
+    const charge = await text(page, 'guide-charge'), changed = await text(page, 'last-changed'), all = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
+    check(charge === 'Fund the Builder who demonstrates the strongest AI judgment.' && /^\d+ Ventures\. 45 Days\.$/.test(await text(page, 'guide-head')), 'the guide\'s head says "N Ventures. 45 Days." and her line, word for word', charge)
+    check(/^Last changed (Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d\d [AP]M$/.test(changed), '"Last changed" gives the day and the time and ends with no full stop', changed)
+    check(!/being updated|runs one whole job live/i.test(all), 'the note that profiles are being updated today is gone, and so is the longer sentence')
     await ctx.close()
   }
   // ---------- a personal link that is wrong: what happened and what to do; the code inside the door sign's QR still works if typed
@@ -257,7 +259,7 @@ try {
   await page.getByText('Your share opens with the pitches').waitFor()
   check((await page.getByText('not pitching').count()) === 0, 'before the pitchers are named, no profile tells a judge it is "not pitching"')
   await page.getByTestId('judge-note').fill('Sharp on what one run costs.')
-  await page.getByTestId('save-note').click(); await page.getByText('Saved.').waitFor()
+  await page.getByTestId('save-note').click(); await page.getByText('Saved', { exact: true }).waitFor()
   check(true, 'a judge can leave a note at the fair and cannot place money there')
   await hostRpc('host_round', { p_round: 1, p_action: 'stop' })   // the break: no round is live when the pitchers are named
   await hostRpc('host_pitching', { p_ns: [3, 4] })
@@ -335,7 +337,7 @@ try {
   check(!/sim-|Rehearsal|\$\d{3},\d{3}/.test(signedOut), 'a signed-out browser sees the password screen and nothing else, even mid-round')
   const gateWords = (await page.getByTestId('gate').innerText()).replace(/\s+/g, ' ')
   check(/Password/.test(gateWords) && !/room code|in the room|\bcode\b/i.test(gateWords) && /Scan any table card and you are in/.test(gateWords), 'the first screen asks for a password and nothing else: no second code, in words or in a box', gateWords.slice(0, 140))
-  check(!/[$]|million|yours/i.test(gateWords) && /Learning Machine/i.test(gateWords), 'the first screen promises no money: it carries the class\'s own words', gateWords.slice(0, 140))
+  check(!/[$]|million|yours/i.test(gateWords) && !/Learning Machine|first run/i.test(gateWords) && (gateWords.match(/Building AI Ventures/g) ?? []).length === 1, 'the first screen promises no money, and says Building AI Ventures once (no Learning Machine)', gateWords.slice(0, 140))
   await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
   await page.getByTestId('ventures').locator('li').first().waitFor()
   check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'the one password, typed at the first screen, asks for a name, as the scanned door sign does')

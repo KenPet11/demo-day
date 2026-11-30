@@ -103,7 +103,7 @@ export function InvestScreen({ n }: { n: number }) {
   if (!venture || !account || !L) {
     return (
       <div className="pad fixed inset-0 z-40 bg-pad-bg px-5 pt-16 text-pad-ink">
-        <p className="text-pad-muted">Opening your account.</p>
+        <p className="text-pad-muted">Opening your account</p>
         <button onClick={() => go(`venture/${n}`)} className="mt-4 underline underline-offset-4">Back to the venture</button>
       </div>
     )
@@ -218,7 +218,7 @@ export function InvestScreen({ n }: { n: number }) {
             <p className="mt-1 text-small text-pad-muted">The builder reads it with your name on it. Type it, or tap the mic on your keyboard and say it.</p>
             <textarea id="why" ref={whyRef} value={reason} onChange={(e) => { setReason(e.target.value); setError(null) }} rows={3} maxLength={600}
               placeholder="What convinced you" enterKeyHint="done" className={cn(FIELD, 'mt-3 resize-none p-4 text-lead leading-snug')} data-testid="why" />
-            <p className="mt-1.5 min-h-5 text-small text-pad-muted" aria-live="polite">{words >= 3 ? '' : words === 0 ? 'Three words or more.' : `${3 - words} more word${3 - words === 1 ? '' : 's'}.`}</p>
+            <p className="mt-1.5 min-h-5 text-small text-pad-muted" aria-live="polite">{words >= 3 ? '' : words === 0 ? 'Three words or more' : `${3 - words} more word${3 - words === 1 ? '' : 's'}`}</p>
 
             <button type="button" role="switch" aria-checked={followup} onClick={() => setFollowup((f) => !f)} className="mt-4 flex w-full items-center justify-between gap-4 text-left" data-testid="followup">
               <span>

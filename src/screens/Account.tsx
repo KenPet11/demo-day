@@ -34,7 +34,7 @@ export function AccountScreen() {
               <p className="num text-small text-ink-muted"><span className="font-semibold text-money">{usd(r.left)}</span> left of {usd(r.money)}</p>
             </div>
             {bets.length === 0 ? (
-              <p className="py-4 text-small text-ink-muted">Nothing placed yet.</p>
+              <p className="py-4 text-small text-ink-muted">Nothing placed yet</p>
             ) : (
               <ul>
                 {bets.map((b) => (

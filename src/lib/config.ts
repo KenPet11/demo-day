@@ -3,5 +3,3 @@
 export const SUPABASE_URL = 'https://iazhmaexqiumxxxkmtaz.supabase.co'
 export const SUPABASE_KEY = 'sb_publishable_v7I28MFO2b9itCUNS5jynQ_TukYvsJY'
 export const EVENT_DATE = 'Tuesday, December 1'
-// Midnight Eastern as Demo Day begins. Until then the guide says its profiles are still being updated.
-export const EVENT_DAY_STARTS = Date.parse('2026-12-01T00:00:00-05:00')

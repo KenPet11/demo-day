@@ -8,7 +8,7 @@ export function JudgeNote({ n }: { n: number }) {
   const [body, setBody] = useState(saved)
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [message, setMessage] = useState('')
-  // a new venture starts from its saved note; a note that arrives late fills an untouched box; saving keeps its "Saved."
+  // a new venture starts from its saved note; a note that arrives late fills an untouched box; saving keeps its "Saved"
   useEffect(() => { setBody(saved); setState('idle') }, [n]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setBody((b) => (b === '' ? saved : b)) }, [saved])
   if (account?.person.role !== 'judge') return null
@@ -26,7 +26,7 @@ export function JudgeNote({ n }: { n: number }) {
         placeholder="What you would tell them"
         className="mt-3 w-full resize-none rounded-field border border-line-strong bg-bg p-3.5 text-body text-ink placeholder:text-ink-muted" data-testid="judge-note" />
       <div className="mt-2 flex items-center justify-between gap-3">
-        <p className="text-small text-ink-muted" aria-live="polite">{state === 'saved' ? 'Saved.' : state === 'error' ? message : body.trim() !== saved.trim() ? 'Not saved yet.' : ''}</p>
+        <p className="text-small text-ink-muted" aria-live="polite">{state === 'saved' ? 'Saved' : state === 'error' ? message : body.trim() !== saved.trim() ? 'Not saved yet' : ''}</p>
         <button onClick={save} disabled={state === 'saving' || body.trim() === saved.trim()} className="h-10 rounded-pill bg-ink px-4 text-small font-semibold text-bg disabled:opacity-35" data-testid="save-note">
           {state === 'saving' ? 'Saving' : 'Save note'}
         </button>

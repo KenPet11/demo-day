@@ -41,7 +41,7 @@ export function Feedback({ venture }: { venture: Venture }) {
             className="mt-3 w-full resize-none rounded-field border border-line-strong bg-bg p-3.5 text-body text-ink placeholder:text-ink-muted" data-testid="feedback" />
           <div className="mt-2 flex items-center justify-between gap-3">
             <p className="text-small text-ink-muted" aria-live="polite" data-testid="feedback-state">
-              {state === 'saved' ? `Sent to ${first}.` : state === 'error' ? message : body.trim() && words < 3 ? 'Three words or more.' : !token && body.trim() ? 'We ask your name when you send.' : changed && saved ? 'Not sent yet.' : ''}
+              {state === 'saved' ? `Sent to ${first}.` : state === 'error' ? message : body.trim() && words < 3 ? 'Three words or more' : !token && body.trim() ? 'We ask your name when you send.' : changed && saved ? 'Not sent yet' : ''}
             </p>
             <button onClick={send} disabled={state === 'saving' || !changed || (body.trim() !== '' && words < 3)} data-testid="send-feedback"
               className="h-12 shrink-0 rounded-control bg-cta px-5 text-body font-semibold text-cta-ink active:bg-cta-press disabled:opacity-40">

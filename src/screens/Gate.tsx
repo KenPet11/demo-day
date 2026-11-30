@@ -4,10 +4,10 @@ import { Mark } from '@/components/bits'
 import { useStore } from '@/app/store'
 import { EVENT_DATE } from '@/lib/config'
 
-// The first screen: the gold of the app's big moments, wall to wall. One thing to read (the class's own words, the
-// ones on its shirt) and one thing to do (the password). It asks for a password and nothing else, and it promises
+// The first screen: the gold of the app's big moments, wall to wall. One thing to read (the day, and the course it
+// belongs to, said once) and one thing to do (the password). It asks for a password and nothing else, and it promises
 // no money: the money in this app is play money, and the first screen is no place to sound like an offer
-// (her word, 2026-11-30).
+// (her words, 2026-11-30: no "Learning Machine" here, "just for clarity").
 const MARK_ON_GOLD = { '--brand': 'var(--pad-ink)', '--ink': 'var(--pad-ink)', '--money': 'var(--pad-ink)', '--bg': 'var(--pad-bg)' } as CSSProperties
 
 export function Gate() {
@@ -29,15 +29,14 @@ export function Gate() {
     <main className="pad fixed inset-0 overflow-y-auto bg-pad-bg text-pad-ink" data-testid="gate">
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pb-[max(env(safe-area-inset-bottom),28px)] pt-[max(env(safe-area-inset-top),22px)] lg:max-w-5xl lg:px-12 lg:pb-12 lg:pt-10">
         <div className="flex items-center justify-between gap-3 text-small font-semibold tracking-tight lg:text-lead">
-          <span className="flex items-center gap-2.5" style={MARK_ON_GOLD}><Mark className="size-7 lg:size-9" />Building AI Ventures</span>
+          <span style={MARK_ON_GOLD}><Mark className="size-7 lg:size-9" /></span>
           <span>{EVENT_DATE}</span>
         </div>
 
         <div className="flex flex-1 flex-col justify-center py-8">
           <h1 className="display land-rise text-[clamp(4.4rem,25vw,7rem)] leading-[0.86] lg:text-[clamp(7rem,13vw,10.5rem)]">Demo<br className="lg:hidden" /> Day</h1>
-          {/* the back of the class shirt, word for word */}
-          <p className="mt-8 text-[clamp(1.7rem,8.6vw,2.4rem)] font-extrabold uppercase leading-none tracking-[-0.01em] lg:mt-10 lg:text-[3.6rem]">Learning Machine</p>
-          <p className="mt-3 text-small font-semibold uppercase tracking-[0.14em] text-pad-muted lg:text-lead">The first run · HBS Fall 26</p>
+          {/* the course's name, once on this screen */}
+          <p className="mt-8 whitespace-nowrap text-[clamp(1.5rem,7.9vw,2.4rem)] font-extrabold leading-none tracking-[-0.025em] lg:mt-10 lg:text-[3.6rem]" data-testid="gate-course">Building AI Ventures</p>
         </div>
 
         {badLink && (
