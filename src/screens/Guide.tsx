@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
-import { EVENT_DAY_STARTS, ROUND_TIMES } from '@/lib/config'
+import { EVENT_DAY_STARTS } from '@/lib/config'
 import { pad2, roundWord, usd, usdShort } from '@/lib/format'
 import { go } from '@/lib/router'
 import { cn } from '@/lib/utils'
@@ -37,11 +37,12 @@ export function GuideScreen() {
   const purse = (r: number) => account?.rounds.find((x) => x.round === r)?.money ?? 0
   const yours = !account || everOpened ? null
     : judge ? (share > 0 ? `Your ${usdShort(share)} is for the pitches, after both rounds. At a table, open the venture to leave its builder a note.` : null)
-    : own ? `Table ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)} at ${ROUND_TIMES[own.round]}, and in round ${roundWord(3 - own.round)} at ${ROUND_TIMES[3 - own.round]} you have ${usdShort(purse(3 - own.round))} to back the others.`
-    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round. Round one opens at ${ROUND_TIMES[1]}.`
+    : own ? `Table ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.`
+    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round.`
     : null
-  const tabs: { id: Filter; label: string; sub?: string }[] = [
-    { id: 0, label: 'All' }, { id: 1, label: 'Round one', sub: ROUND_TIMES[1] }, { id: 2, label: 'Round two', sub: ROUND_TIMES[2] },
+  // no clock times on any screen: the day's times may move (her word, 2026-11-30). The countdown is the clock.
+  const tabs: { id: Filter; label: string }[] = [
+    { id: 0, label: 'All' }, { id: 1, label: 'Round one' }, { id: 2, label: 'Round two' },
     ...(anyPitching ? [{ id: 3 as Filter, label: 'Pitching' }] : []),
   ]
 
@@ -88,7 +89,7 @@ export function GuideScreen() {
             {tabs.map((t) => (
               <button key={t.id} role="tab" aria-selected={filter === t.id} onClick={() => setFilter(t.id)}
                 className={cn('flex-1 whitespace-nowrap rounded-pill px-2.5 py-1.5 text-small font-medium transition-colors sm:flex-none sm:px-3.5', filter === t.id ? 'bg-ink text-bg' : 'text-ink-muted hover:text-ink')}>
-                {t.label}{t.sub && !open && !anyPitching && <span className={cn('num ml-1.5 font-normal', filter === t.id ? 'opacity-70' : 'opacity-80')}>{t.sub.replace(' PM', '')}<span className="hidden sm:inline"> PM</span></span>}
+                {t.label}
               </button>
             ))}
           </div>

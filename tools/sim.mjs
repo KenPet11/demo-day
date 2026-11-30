@@ -154,6 +154,7 @@ check(inTime.ok && code(late) === 'locked', 'a bet lands inside the countdown an
 // clean up, and prove it
 const wiped = await hostRpc('host_wipe', { p_what: 'sim' })
 for (const r of [1, 2, 3]) await hostRpc('host_round', { p_round: r, p_action: 'reset' })
+await hostRpc('host_stage', { p_scene: 'reset' })   // a started round put its clock on the room's board: back to the welcome
 const after = await hostRpc('host_totals', {})
 check(JSON.stringify(after.people) === JSON.stringify(before.people) && after.ventures.every((v) => v.total === 0), 'cleared: the same people as before and no bets left', `${wiped.removed} simulated people removed`)
 

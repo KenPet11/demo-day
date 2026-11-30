@@ -4,7 +4,7 @@ import { go, parse } from '@/lib/router'
 import { session } from '@/lib/session'
 
 type Kind = 'person' | 'venture' | 'door' | 'password'
-type Store = {
+export type Store = {
   phase: 'boot' | 'gate' | 'ready'
   kind: Kind | null
   token: string | null
@@ -21,7 +21,8 @@ type Store = {
   note: (venture: number, body: string) => Promise<Result<Account>>
   forget: () => void
 }
-const Ctx = createContext<Store | null>(null)
+/** Exported so the host's practice mode can stand in for the store (src/host/Practice.tsx). */
+export const Ctx = createContext<Store | null>(null)
 export const useStore = () => {
   const s = useContext(Ctx)
   if (!s) throw new Error('store missing')

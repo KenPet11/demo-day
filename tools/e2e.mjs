@@ -89,9 +89,11 @@ try {
   await page.getByTestId('ventures').locator('li').first().waitFor()
   check(!page.url().includes(STU), 'a personal link opens the guide with no password and leaves the address bar')
   const yours = await page.getByTestId('yours').innerText({ timeout: 8000 }).then((t) => t.replace(/\s+/g, ' '), () => '')
-  check(/Table 01 is yours/.test(yours) && /demo in round one at 3:45 PM/.test(yours) && /round two at 4:08 PM you have \$1M/.test(yours), 'before anything opens, a student\'s first screen says their table, their round, and when their $1M opens', yours)
+  check(/Table 01 is yours/.test(yours) && /demo in round one, and in round two you have \$1M/.test(yours), 'before anything opens, a student\'s first screen says their table, their round, and which round their $1M is for', yours)
+  check(!/3:45|4:08/.test(await page.locator('body').innerText()), 'the guide prints no time for a round: the day\'s times may move')
   await page.locator('[data-n="4"]').click()
-  await page.getByText('Investing opens Tuesday at 4:08 PM').waitFor()
+  await page.getByText('Investing opens when round two starts.').waitFor()
+  check(!/3:45|4:08/.test(await page.locator('body').innerText()), 'a profile prints no time for its round either')
   check((await page.getByTestId('back-it').count()) === 0, 'before the round there is no way to place a bet, and the bar says when it opens')
   await hostRpc('host_round', { p_round: 2, p_action: 'start', p_minutes: 22 })
   await page.getByTestId('back-it').waitFor({ timeout: 20000 })
@@ -306,6 +308,7 @@ try {
   await hostRpc('host_pitching', { p_ns: [] })
   const wiped = await hostRpc('host_wipe', { p_what: 'sim' })
   for (const r of [1, 2, 3]) await hostRpc('host_round', { p_round: r, p_action: 'reset' })
+  await hostRpc('host_stage', { p_scene: 'reset' })   // a started round put its clock on the room's board: back to the welcome
   const after = await hostRpc('host_totals')
   check(after.people.students === 32 && after.people.judges === 4 && after.ventures.every((v) => v.total === 0 && !v.pitching), 'cleared: 32 students, 4 judges, no bets, nobody pitching', `${wiped.removed} rehearsal people removed`)
 }

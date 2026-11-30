@@ -8,9 +8,13 @@ export type Route =
   | { name: 'card'; code: string }   // #/v/<code>: the QR on a table card
   | { name: 'door'; code: string }   // #/door/<code>: the door sign
   | { name: 'link'; token: string }  // #/me/<token>: a personal link
+  | { name: 'host'; key?: string }   // #/host: the host screen (#/host/<key> is the host link)
+  | { name: 'board' }                // #/board: the room's board, for the projector
 
 export function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
+  if (parts[0] === 'host') return { name: 'host', key: parts[1] }
+  if (parts[0] === 'board') return { name: 'board' }
   if (parts[0] === 'v' && parts[1]) return { name: 'card', code: parts[1] }
   if (parts[0] === 'door' && parts[1]) return { name: 'door', code: parts[1] }
   if (parts[0] === 'me' && parts[1]) return { name: 'link', token: parts[1] }

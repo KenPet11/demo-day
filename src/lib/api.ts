@@ -67,4 +67,53 @@ export const api = {
   invest: (token: string, venture: number, amount: number, reason: string, followup: boolean, contact: string | null) =>
     call<Account>('invest', { p_token: token, p_venture: venture, p_amount: amount, p_reason: reason, p_followup: followup, p_contact: contact }, 3),
   note: (token: string, venture: number, body: string) => call<Account>('note', { p_token: token, p_venture: venture, p_body: body }, 3),
+  // the room's board: opens with anything that opens the guide, or the host key
+  board: (key: string) => call<Board>('board', { p_key: key }, 2),
+}
+
+// ---------------------------------------------------------------- the room's board and the host screen
+export type PrizeKey = 'cx' | 'spark' | 'judgment'
+export type Card = { n?: number; name: string; builder?: string | null; photo?: string | null; round?: number }
+export type Winner = Card & { total?: number; room?: number; judges?: number; backers?: number }
+/** winners and detail are only there once the host has revealed the prize (the host screen always gets them). */
+export type Prize = { key: PrizeKey; status: 'hidden' | 'named' | 'revealed'; winners?: Winner[]; detail?: string }
+export type Awards = { current: PrizeKey | 'all' | null; prizes: Prize[] }
+export type Pitch = Card & { phase: 'up' | 'pitch' | 'questions'; ends_at?: string; minutes?: number; objective: string | null; order: number | null; of: number }
+export type PracticeBet = Card & { amount: number; reason: string; who: string }
+export type Practice = { on: true; bet: PracticeBet | null } | null
+export type Scene = 'welcome' | 'round' | 'lineup' | 'pitch' | 'practice' | 'awards'
+export type Board = {
+  ok: true; now: string; scene: Scene; round: number | null; rounds: Round[]; ventures: number
+  lineup: (Card & { order: number })[]; pitch: Pitch | null; practice: Practice; awards: Awards
+}
+export type HostVenture = { n: number; name: string; builder: string | null; round: 1 | 2; photo: string | null; pitching: boolean; pitch_order: number | null }
+export type HostState = {
+  ok: true; now: string; rounds: Round[]
+  stage: { scene?: Scene; round?: number; pitch?: { n: number; phase: 'up' | 'pitch' | 'questions'; ends_at?: string } }
+  practice: Practice; prizes: Awards
+  judges: { name: string; present: boolean; share: number; placed: number }[]
+  ventures: HostVenture[]
+  counts: { students: number; guests: number; backers: number; bets: number }
+  students_by_link: boolean
+}
+export type Totals = { ok: true; ventures: { n: number; name: string; builder: string | null; round: number; pitching: boolean; room: number; judges: number; total: number; backers: number }[] }
+type Ok = { ok: true }
+
+/** What only the host key opens. A tap is sent once: a second start would restart a clock. */
+export const hostApi = {
+  state: (h: string) => call<HostState>('host_state', { p_host: h }, 2),
+  guide: (h: string) => call<Guide>('host_guide', { p_host: h }, 3),
+  totals: (h: string) => call<Totals>('host_totals', { p_host: h }, 2),
+  round: (h: string, round: number, action: 'start' | 'stop' | 'extend' | 'reset', minutes: number | null = 22) =>
+    call<Ok>('host_round', { p_host: h, p_round: round, p_action: action, p_minutes: minutes }, 1),
+  pitching: (h: string, ns: number[]) => call<Ok>('host_pitching', { p_host: h, p_ns: ns }, 1),
+  present: (h: string, name: string, present: boolean) => call<Ok>('host_present', { p_host: h, p_name: name, p_present: present }, 1),
+  judge: (h: string, name: string, newName: string) => call<Ok>('host_judge', { p_host: h, p_name: name, p_new_name: newName }, 1),
+  stage: (h: string, scene: 'welcome' | 'round' | 'lineup' | 'awards', round?: number) => call<Ok>('host_stage', { p_host: h, p_scene: scene, p_round: round ?? null }, 1),
+  pitch: (h: string, n: number, phase: 'up' | 'pitch' | 'questions' | 'off', minutes = 3) => call<Ok>('host_pitch', { p_host: h, p_n: n, p_phase: phase, p_minutes: minutes }, 1),
+  practice: (h: string, action: 'on' | 'bet' | 'clear' | 'off', bet?: { venture: number; amount: number; reason: string; who?: string }) =>
+    call<{ ok: true; practice: Practice }>('host_practice', { p_host: h, p_action: action, p_venture: bet?.venture ?? null, p_amount: bet?.amount ?? null, p_reason: bet?.reason ?? null, p_who: bet?.who ?? null }, 1),
+  prize: (h: string, prize: PrizeKey | null, action: 'set' | 'name' | 'reveal' | 'hide' | 'all' | 'title', winners?: ({ n: number } | { name: string })[], detail?: string) =>
+    call<{ ok: true; prizes: Awards }>('host_prize', { p_host: h, p_prize: prize, p_action: action, p_winners: winners ?? null, p_detail: detail ?? null }, 1),
+  linkOnly: (h: string, on: boolean) => call<{ ok: true; students_by_link: boolean }>('host_link_only', { p_host: h, p_on: on }, 1),
 }

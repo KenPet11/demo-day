@@ -15,9 +15,13 @@ The app for Demo Day of Building AI Ventures (Harvard Business School, fall 2026
 | Tables, closed to the API | `supabase/migrations/001_schema.sql` |
 | The money rules | `supabase/migrations/002_api.sql`, function `invest` |
 | What only the host can do | `supabase/migrations/003_host.sql` |
-| The rule tests | `supabase/migrations/004_tests.sql` and `007`: `select * from app.run_tests();` |
+| The rule tests | `supabase/migrations/004_tests.sql`, `007` and `008`: `select * from app.run_tests();` |
 | Keeping owner-rights functions out of the exposed schema | `supabase/migrations/005_private_definers.sql` |
 | Students by their own link only: the host's one setting, off by default | `supabase/migrations/007_students_by_link.sql` |
+| The host's stage, the room's board, the kickoff practice bet, the reveal | `supabase/migrations/008_host_board.sql` |
+| The host screen (`#/host`, opens with the host key) | `src/host/` |
+| The room's board for the projector (`#/board`) | `src/board/`, `src/theme/board-screen.css` |
+| The whole day rehearsed in a browser | `tools/host-e2e.mjs` |
 | Picture upload | `supabase/functions/photos/` |
 
 ## The rules, in one place
@@ -28,11 +32,15 @@ The app for Demo Day of Building AI Ventures (Harvard Business School, fall 2026
 - Every bet carries a reason of at least three words.
 - Investing locks when the round's countdown ends.
 - The judges split $20,000,000 evenly among those who come and place it on the ventures that pitch, with no cap.
-- Nobody sees a total. Each person sees their own account.
+- Nobody sees a total. Each person sees their own account. The room's board carries a winner or a total only for a prize the host has revealed, and the database enforces that: `board` is the one function a non-host can call for it.
 
 ## Who a person is
 
 There is no sign-in. A student and a judge each have a personal link; a mentor or guest types their name once. As shipped, a student can also pick their name from a list or type it. The host has one setting that changes that: with it on, a student's account opens only from that student's own link, the list shows no students, and a student's name typed at the door opens a guest of its own that cannot see or move the student's money. `host_link_only(host key, true | false)` flips it.
+
+## The host and the board
+
+The host screen starts, extends, locks and resets each round; marks which judges came; builds the pitch list in private and announces it; runs the pitch clock (three minutes to pitch, three of questions); and reveals the three prizes one at a time. The host's kickoff practice bet runs the same app a guest uses, on practice money that is never a row in the bets. The board follows the host screen by itself. The host key is never in this repository.
 
 The tests run inside a block that is always rolled back, so they are safe on the live database.
 
