@@ -3,7 +3,7 @@ import { useStore } from '@/app/store'
 import { LiveDot, Mark, useNow } from '@/components/bits'
 import type { Account, AccountRound } from '@/lib/api'
 import { clock, roundWord, usd, usdShort } from '@/lib/format'
-import { go } from '@/lib/router'
+import { go, useRoute } from '@/lib/router'
 
 /** What is live right now: an open round and its countdown, or nothing. */
 export function useLiveRound() {
@@ -18,7 +18,7 @@ export function useLiveRound() {
 /** What this person has left to spend, wherever they are in the app, in their own numbers and with the cap that
  *  applies to them. Every figure is the database's (the account it sent): a guest's round is not a student's, and
  *  a judge's share has no cap. Null for someone with no account, or who holds no money. */
-export function wallet(account: Account | null, liveRound: number | null, now: number): { amount: string; what: string; rule: string | null } | null {
+export function wallet(account: Account | null, liveRound: number | null, now: number): { amount: string; what: string; rule: string | null; live?: boolean } | null {
   if (!account) return null
   const judge = account.person.role === 'judge'
   const mine = account.rounds.filter((r) => r.money > 0)
@@ -26,7 +26,7 @@ export function wallet(account: Account | null, liveRound: number | null, now: n
   const rule = (r: AccountRound) => (judge ? 'Any amount, on any venture that pitches' : `Up to ${usdShort(r.top_cap)} on one venture, ${usdShort(r.other_cap)} on each of the others`)
   const locked = (r: AccountRound) => !!r.closes_at && Date.parse(r.closes_at) <= now
   const live = liveRound ? mine.find((r) => r.round === liveRound) : null
-  if (live) return { amount: usd(live.left), what: judge ? 'left of your share' : `left in round ${roundWord(live.round)}`, rule: rule(live) }
+  if (live) return { amount: usd(live.left), what: judge ? 'left of your share' : `left in round ${roundWord(live.round)}`, rule: rule(live), live: true }
   const ahead = mine.filter((r) => !locked(r))
   if (ahead.length === 0) {
     const placed = mine.reduce((s, r) => s + r.spent, 0)
@@ -40,7 +40,11 @@ export function wallet(account: Account | null, liveRound: number | null, now: n
 export function TopBar() {
   const { account, token, askWho } = useStore()
   const { open, msLeft, now } = useLiveRound()
-  const w = wallet(account, open?.round ?? null, now)
+  const route = useRoute()
+  const onGuide = route.name !== 'venture' && route.name !== 'invest' && route.name !== 'account'
+  const mine = wallet(account, open?.round ?? null, now)
+  // on the guide, while a round this person holds money in is live, the guide's head says the same figure: say it once
+  const w = mine && !(onGuide && mine.live) ? mine : null
   // anyone the app does not know yet can say who they are, whichever way they came in
   const showSetup = !token
   // the bars that stick under this one (the guide's filter) sit exactly below it, whatever its height is right now

@@ -108,6 +108,7 @@ try {
   await page.goBack()
   await page.getByTestId('live-head').waitFor()
   check((await text(page, 'live-head')).startsWith('$1,000,000 left in round two'), 'the guide switches to the live round and shows $1,000,000 to place', await text(page, 'live-head'))
+  check((await page.getByTestId('wallet').count()) === 0, 'while the round is live the guide says what is left once, in its head: no strip repeats it there')
   check((await page.getByTestId('ventures').locator('li').count()) === g.ventures.filter((v) => v.round === 2).length, 'it lists the ventures demoing in the live round')
   // own venture, partner's venture, a venture in the round they demo
   await page.goto(`${root}#/venture/1`); await page.getByText('Your money goes to the others').waitFor()
@@ -236,8 +237,10 @@ try {
   await page.getByTestId('live-head').waitFor()
   await page.getByTestId('live-left').waitFor({ timeout: 8000 }).catch(() => {})
   check((await text(page, 'live-head')).startsWith('$500,000 left in round one'), 'door sign (code in capitals) and a name: a guest with $500,000 for the round', await text(page, 'live-head'))
-  check((await text(page, 'wallet')) === '$500,000 left in round one Up to $250K on one venture, $125K on each of the others', 'a guest\'s strip is in a guest\'s numbers', await text(page, 'wallet'))
-  await page.locator('[data-n="3"]').click(); await page.getByTestId('back-it').click()
+  check((await page.getByTestId('wallet').count()) === 0, 'a guest\'s guide says it once too while the round is live')
+  await page.locator('[data-n="3"]').click(); await page.getByTestId('back-it').waitFor({ timeout: 15000 })
+  check((await text(page, 'wallet')) === '$500,000 left in round one Up to $250K on one venture, $125K on each of the others', 'on a venture\'s page a guest\'s strip is in a guest\'s numbers', await text(page, 'wallet'))
+  await page.getByTestId('back-it').click()
   check((await text(page, 'purse')) === 'Your round one $500,000 left of $500K Up to $250K on one venture, $125K on each of the others',
     'a guest sees their own numbers: $500K for the round, $250K on one, $125K on each of the others', await text(page, 'purse'))
   await page.getByRole('button', { name: '$125K' }).click(); await page.getByTestId('next').click()
