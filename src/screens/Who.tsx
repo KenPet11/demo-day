@@ -94,6 +94,7 @@ export function Who() {
                   <p className="text-small text-ink-muted">
                     You hold $1,000,000: $500,000 for each round. {linkOnly ? 'Students and judges: open your own link. Lost it? Ask Kendyl.' : 'Judges: open the personal link Kendyl sent you.'}
                   </p>
+                  <button type="button" onClick={() => askWho(false)} data-testid="just-looking" className="h-11 w-full text-small text-ink-muted underline underline-offset-4">Just looking for now</button>
                 </form>
               ) : (
                 <div className="mt-5">

@@ -88,6 +88,9 @@ export function InvestScreen({ n }: { n: number }) {
   const [error, setError] = useState<string | null>(null)
   const [placed, setPlaced] = useState<{ amount: number; after: number; count: number } | null>(null)
   const whyRef = useRef<HTMLTextAreaElement>(null)
+  // a venture that takes feedback, not money, has no pad: back to its page, where the feedback box is
+  const noMoney = !!venture?.feedback_only
+  useEffect(() => { if (noMoney) go(`venture/${n}`, true) }, [noMoney, n])
 
   useEffect(() => { if (step !== 'done') session.setDraft(n, { amount, reason, followup, contact }) }, [n, amount, reason, followup, contact, step])
   useEffect(() => { if (step === 'reason') whyRef.current?.focus() }, [step])
@@ -96,6 +99,7 @@ export function InvestScreen({ n }: { n: number }) {
   const L = useMemo(() => (account && venture ? limits(account, venture) : null), [account, venture])
   const leftShown = useCount(placed ? placed.after : L?.left ?? 0)
 
+  if (noMoney) return null
   if (!venture || !account || !L) {
     return (
       <div className="pad fixed inset-0 z-40 bg-pad-bg px-5 pt-16 text-pad-ink">
@@ -257,7 +261,7 @@ export function InvestScreen({ n }: { n: number }) {
               ) : (
                 <h1 className="display mt-7 text-title text-pad-ink" data-testid="done-title">Your money is back from {venture.name}.</h1>
               )}
-              {placed.amount > 0 && reason.trim() && <p className="mt-4 max-w-[30ch] text-body text-pad-muted">“{reason.trim()}”</p>}
+              {placed.amount > 0 && reason.trim() && <p className="mt-4 max-w-[30ch] text-body text-pad-muted [text-wrap:balance]">“{reason.trim()}”</p>}
               <p className="mt-6 text-lead text-pad-muted">
                 {placed.count > 0 && !L.judge ? (placed.count < 3 ? `${placed.count} of 3 backed. ` : `${placed.count} backed. `) : ''}<span className="num font-semibold text-pad-ink">{usd(leftShown)}</span> left{L.round === 3 ? ' of your share' : ` in round ${roundWord(L.round)}`}.
               </p>

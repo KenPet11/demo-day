@@ -141,8 +141,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const r = await loadGuide(key)
     if (r !== 'ok') return { ok: false as const, code: 'offline', message: "Can't reach Demo Day. Check your connection and try again." }
     setPhase('ready')
-    // the room code typed by hand is the door sign without a camera: ask the name, as the scanned sign does
-    if (entered.kind === 'door' && !session.token) setWhoOpen(true)
+    // the password is the door sign without a camera (it is printed there): ask the name, as the scanned sign does
+    if (entered.kind !== 'person' && !session.token) setWhoOpen(true)
     return null
   }, [loadAccount, loadGuide])
 

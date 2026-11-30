@@ -36,7 +36,8 @@ await hostRpc('host_wipe', { p_what: 'sim' })
 const before = await hostRpc('host_totals', {})
 const g = await rpc('guide', { p_key: door })
 check(g.ok && g.ventures.length >= 30, 'the door code opens the guide', `${g.ventures?.length} ventures`)
-const R1 = g.ventures.filter((v) => v.round === 1).map((v) => v.n), R2 = g.ventures.filter((v) => v.round === 2).map((v) => v.n)
+// a venture that takes feedback, not money, is not one the simulated room can back
+const R1 = g.ventures.filter((v) => v.round === 1 && !v.feedback_only).map((v) => v.n), R2 = g.ventures.filter((v) => v.round === 2 && !v.feedback_only).map((v) => v.n)
 
 // one early bird, before the round
 const early = await rpc('join', { p_key: door, p_name: 'sim-early bird' })

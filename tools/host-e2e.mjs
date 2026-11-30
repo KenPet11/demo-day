@@ -67,7 +67,7 @@ try {
   await stranger.goto(`${root}#/host`)
   await stranger.getByLabel('Host key').waitFor()
   await stranger.goto(`${root}#/board`); await stranger.reload()
-  await stranger.getByLabel('Password or room code').waitFor()
+  await stranger.getByLabel('Password').waitFor()
   check(calls === 0, 'signed out, the host screen and the board each ask for a key and make no call to the database', `${calls} calls`)
   await stranger.goto(`${root}#/host`); await stranger.reload()
   await stranger.getByLabel('Host key').fill(password)
@@ -80,6 +80,24 @@ try {
     if (r.ok !== false || r.code !== 'host') check(false, `${fn} must refuse the room code`, JSON.stringify(r).slice(0, 80))
   }
   check(true, 'the database refuses the host screen, the count, the ledger and the host guide to someone holding only the room code')
+  // the first screen, the name step it leads to, and the page of the venture that takes feedback only: pictures for review
+  await stranger.goto(root); await stranger.reload()
+  await stranger.getByLabel('Password').waitFor(); await sleep(1300); await shot(stranger, 'gate-1-first-screen')
+  await stranger.getByLabel('Password').fill('not-it'); await stranger.getByRole('button', { name: 'Open the guide' }).click()
+  await stranger.getByRole('alert').waitFor(); await shot(stranger, 'gate-2-wrong-password')
+  await stranger.getByLabel('Password').fill(password); await stranger.getByRole('button', { name: 'Open the guide' }).click()
+  await stranger.getByLabel('Your full name').waitFor(); await sleep(700); await shot(stranger, 'gate-3-name-step')
+  await stranger.getByTestId('just-looking').click()
+  const quietOne = g.ventures.find((v) => v.feedback_only)
+  if (quietOne) {
+    await stranger.goto(`${root}#/venture/${quietOne.n}`)
+    await stranger.getByTestId('leave-feedback').waitFor(); await sleep(600); await shot(stranger, 'feedback-1-page-top')
+    await stranger.getByTestId('leave-feedback').click(); await sleep(900)
+    await stranger.getByTestId('feedback').fill('The demo ran clean and the ask was sharp'); await sleep(300); await shot(stranger, 'feedback-2-box')
+  }
+  const wideGate = await open({ viewport: { width: 1280, height: 800 } })
+  await wideGate.goto(root); await wideGate.getByLabel('Password').waitFor(); await sleep(1300); await shot(wideGate, 'laptop-gate-1-first-screen')
+  await wideGate.context().close()
   await stranger.context().close()
 
   const hostPage = await open({ ...devices['iPhone 14'] })
@@ -91,14 +109,14 @@ try {
 
   const board = await open({ viewport: { width: 1920, height: 1080 } })
   await board.goto(`${root}#/board`)
-  await board.getByLabel('Password or room code').fill(password)
+  await board.getByLabel('Password').fill(password)
   await board.getByRole('button', { name: 'Open the board' }).click()
   await scene(board, 'welcome')
   check((await board.getByText('ventures, built in about 45 days').count()) === 1, 'the board opens with the guide password and says welcome')
   await sleep(600); await shot(board, 'board-01-welcome')
   const phone = await open({ ...devices['iPhone 14'] })
   await phone.goto(`${root}#/board`)
-  await phone.getByLabel('Password or room code').fill(door)
+  await phone.getByLabel('Password').fill(door)
   await phone.getByRole('button', { name: 'Open the board' }).click()
   await scene(phone, 'welcome')
   await sleep(600); await shot(phone, 'phone-board-01-welcome')
@@ -191,6 +209,16 @@ try {
   await hostPage.locator('[data-add]').first().waitFor()
   const top = await hostPage.locator('[data-add]').evaluateAll((els) => els.slice(0, 3).map((e) => Number(e.getAttribute('data-add'))))
   check(top[0] === 3, 'the pitchers are picked from the room\'s count, which only the host screen shows', `top three: tables ${top.join(', ')}`)
+  const quiet = g.ventures.find((v) => v.feedback_only)
+  if (quiet) {
+    await hostPage.getByTestId('pitcher-search').fill(quiet.name)
+    await hostPage.getByTestId('barred').waitFor()
+    const refusedPitch = await hostRpc('host_pitching', { p_ns: [3, quiet.n] })
+    check((await hostPage.locator(`[data-add="${quiet.n}"]`).count()) === 0 && /not in the final pitches/.test(await hostPage.getByTestId('barred').innerText()) && refusedPitch.code === 'not_eligible',
+      'the venture that takes feedback only is never offered as a pitcher: the host screen says why, and the database refuses the list')
+    await hostPage.getByTestId('pitcher-search').fill('')
+    await hostPage.locator('[data-add]').first().waitFor()
+  }
   for (const n of top) await hostPage.locator(`[data-add="${n}"]`).click()
   await shot(hostPage, 'host-7-pitchers-draft')
   check(!(await rpc('guide', { p_key: door })).ventures.some((v) => v.pitching), 'nobody sees the pitch list while the host is still building it')
@@ -240,7 +268,7 @@ try {
   await hostPage.getByTestId('pitch-next').click()
   await board.getByText(byN[lineup[1]].name).first().waitFor({ timeout: 10000 })
   check((await board.locator('.b-tag').innerText()).includes('Pitch 2 of 3'), 'Next brings up the second pitcher')
-  await hostPage.getByRole('button', { name: 'Back to the pitch list' }).click()
+  await hostPage.getByRole('button', { name: 'Put the list back on the board' }).click()
   await scene(board, 'lineup')
   await twice(hostPage.getByTestId('judges-money'), /Lock the judges/, 'Tap again to lock')
   await hostPage.getByTestId('judges-money').getByText('Locked', { exact: true }).waitFor()
@@ -252,6 +280,11 @@ try {
   await hostPage.getByTestId('winners-cx').waitFor()
   await hostPage.getByTestId('detail-cx').fill('14 tokens')
   await hostPage.getByTestId('prize-cx').getByRole('button', { name: 'Save' }).click()
+  const mate = (await hostRpc('host_state')).classmates?.[0]
+  if (mate) {
+    await hostPage.getByTestId('winner-search-spark').fill(mate.split(' ')[0])
+    check(await hostPage.locator('[data-mate]').first().waitFor({ timeout: 8000 }).then(() => true, () => false), 'the Spark winner can be picked from the whole class, the student with no venture included')
+  }
   await hostPage.getByTestId('winner-search-spark').fill('12')
   await hostPage.locator('[data-win="12"]').click()
   await hostPage.getByTestId('winners-spark').waitFor()

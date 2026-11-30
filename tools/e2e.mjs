@@ -74,13 +74,13 @@ try {
       shows ? 'one minute before Demo Day the guide still says its profiles are being updated today' : 'one minute into Demo Day (Eastern) that line is gone, with nobody touching anything')
     await ctx.close()
   }
-  // ---------- a personal link that is wrong: one sentence on what happened and what to do, and the room code still works
+  // ---------- a personal link that is wrong: what happened and what to do; the code inside the door sign's QR still works if typed
   ;({ ctx, page } = await fresh())
   await page.goto(`${root}#/me/notarealtoken99`)
   const bad = await page.getByTestId('bad-link').innerText({ timeout: 10000 }).then((t) => t.replace(/\s+/g, ' '), () => '')
-  check(/did not open/.test(bad) && /ask Kendyl for your link/.test(bad) && /room code/.test(bad), 'a personal link that does not open says so, and says what to do', bad)
+  check(/did not open/.test(bad) && /Ask Kendyl for your link/.test(bad) && /type the password/.test(bad) && !/code/i.test(bad), 'a personal link that does not open says so, and says what to do: ask for the link or type the password', bad)
   await page.getByLabel('Password').fill(door); await page.getByRole('button', { name: 'Open the guide' }).click()
-  check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'and from there the room code lets them in as a guest')
+  check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'and the code inside the door sign still lets them in as a guest when typed')
   await ctx.close()
 
   // ---------- a student, by personal link, before anything is open
@@ -273,27 +273,56 @@ try {
   check(share === '$4,000,000', 'with five judges (four real, one rehearsal) the share is $4,000,000, and all of it can go on one pitch', share)
   await ctx.close()
 
+  // ---------- a venture that takes feedback, not money (its builder audits the course)
+  const quiet = g.ventures.find((v) => v.feedback_only)
+  if (quiet) {
+    ;({ ctx, page } = await fresh())
+    await page.goto(`${root}#/me/${STU}`)
+    await page.getByTestId('ventures').locator('li').first().waitFor()
+    await page.goto(`${root}#/venture/${quiet.n}`)
+    const box = (await page.getByTestId('feedback-box').innerText({ timeout: 8000 })).replace(/\s+/g, ' ')
+    check(/is auditing the course, so .+ takes feedback, not money\./.test(box) && (await page.getByTestId('back-it').count()) === 0, 'that venture\'s page says it takes feedback, not money, and offers no way to place a bet', box.slice(0, 110))
+    await page.getByTestId('leave-feedback').click()
+    await page.getByTestId('feedback').fill('Clear demo')
+    check(await page.getByTestId('send-feedback').isDisabled() && /Three words or more/.test(await page.getByTestId('feedback-state').innerText()), 'feedback takes three words or more, like a reason')
+    await page.getByTestId('feedback').fill('Clear demo and a sharp ask')
+    await page.getByTestId('send-feedback').click()
+    await page.getByText('Sent to').waitFor({ timeout: 8000 })
+    const refused = await rpc('invest', { p_token: STU, p_venture: quiet.n, p_amount: 1000, p_reason: 'three words here' })
+    const kept = (await hostRpc('host_ledger')).notes.some((x) => x.venture === quiet.n && x.who === 'sim-Student Rehearsal' && x.body === 'Clear demo and a sharp ask')
+    check(refused.code === 'feedback_only' && kept, 'the feedback is kept for the builder under the sender\'s name, and the database refuses money there')
+    await page.goto(`${root}#/invest/${quiet.n}`)
+    check(await page.getByTestId('feedback-box').waitFor({ timeout: 8000 }).then(() => true, () => false) && (await page.getByTestId('invest').count()) === 0, 'the address of its money pad leads back to its page')
+    await ctx.close()
+  }
+
   // ---------- signed out, while a round is live and bets exist
   ;({ ctx, page } = await fresh())
   await page.goto(root)
   await page.getByLabel('Password').waitFor()
   const signedOut = await page.content()
   check(!/sim-|Rehearsal|\$\d{3},\d{3}/.test(signedOut), 'a signed-out browser sees the password screen and nothing else, even mid-round')
+  const gateWords = (await page.getByTestId('gate').innerText()).replace(/\s+/g, ' ')
+  check(/Password/.test(gateWords) && !/room code|in the room|\bcode\b/i.test(gateWords) && /Scan any table card and you are in/.test(gateWords), 'the first screen asks for a password and nothing else: no second code, in words or in a box', gateWords.slice(0, 140))
   await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
   await page.getByTestId('ventures').locator('li').first().waitFor()
+  check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'the one password, typed at the first screen, asks for a name, as the scanned door sign does')
+  await page.getByTestId('just-looking').click()
+  check(await page.getByLabel('Your full name').waitFor({ state: 'hidden', timeout: 8000 }).then(() => true, () => false), 'someone who only came to read can close the name step and read the guide')
   const getIn = await contrast(page.getByRole('button', { name: /Get your/ }))
   check(getIn >= 4.5, 'the "Get your $1M" button in the top bar can be read', `contrast ${getIn.toFixed(1)} to 1`)
   const withPw = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
   check(!/backed it with|\$4,000,000|\$125K/.test(withPw), 'with only the password: the guide, and nobody\'s bets or totals')
   await ctx.close()
-  ;({ ctx, page } = await fresh())                          // a guest with no camera types the room code from the door sign
+  ;({ ctx, page } = await fresh())                          // the code inside the door sign's QR, typed by hand, still works (nobody is asked to)
   await page.goto(root)
   await page.getByLabel('Password').fill(door.toUpperCase()); await page.getByRole('button', { name: 'Open the guide' }).click()
-  check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'the room code typed by hand asks for a name, as the scanned door sign does')
+  check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'the door sign\'s own code, typed by hand, still asks for a name')
   await ctx.close()
   ;({ ctx, page } = await fresh())                          // one venture's link from a note, opened in a tab that was somewhere else before
   await page.goto(`${root}#/venture/4`)
   await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
+  await page.getByTestId('just-looking').click()
   await page.getByRole('button', { name: 'All ventures', exact: true }).click()
   check(await page.getByTestId('ventures').locator('li').first().waitFor({ timeout: 8000 }).then(() => true, () => false), '"All ventures" on a profile opened from a link goes to the guide, not back out of the app', page.url().split('#')[1] ?? page.url())
   await page.locator('[data-n="3"]').click(); await page.getByRole('button', { name: 'All ventures', exact: true }).click()   // the pitches are live here, so the list is the pitchers

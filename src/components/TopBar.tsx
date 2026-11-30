@@ -14,11 +14,11 @@ export function useLiveRound() {
 }
 
 export function TopBar() {
-  const { account, token, kind, askWho, guide } = useStore()
+  const { account, token, askWho } = useStore()
   const { open, msLeft } = useLiveRound()
   const mine = account && open ? account.rounds.find((r) => r.round === open.round) : null
-  const everOpened = (guide?.rounds ?? []).some((r) => r.opens_at)
-  const showSetup = !token && (kind !== 'password' || everOpened)
+  // anyone the app does not know yet can say who they are, whichever way they came in
+  const showSetup = !token
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg">

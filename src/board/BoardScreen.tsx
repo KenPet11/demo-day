@@ -90,21 +90,23 @@ export function BoardScreen() {
         {b && scene === 'awards' && <AwardsScene b={b} current={award ?? null} />}
       </div>
 
-      <div className="b-foot">{b ? foot(scene, b) : ''}</div>
+      <div className="b-foot">{b ? foot(scene, b, now).map((line) => <span key={line}>{line} </span>) : null}</div>
       {lost && <span className="b-lost" role="status">Reconnecting</span>}
       {!full && document.fullscreenEnabled && <div className="b-tools"><button onClick={goFull}>Full screen</button></div>}
     </div>
   )
 }
 
-function foot(scene: string, b: Board): string {
-  if (scene === 'welcome') return 'Scan any table card to start.'
+function foot(scene: string, b: Board, now: number): string[] {
+  if (scene === 'welcome') return ['Scan any table card to start.']
   if (scene === 'round') {
-    return b.rounds.find((x) => x.round === b.round)?.open ? 'Back at least three, and say why. Investing locks at zero.' : ''
+    const r = b.rounds.find((x) => x.round === b.round)
+    const live = !!r?.opens_at && (!r.closes_at || Date.parse(r.closes_at) > now)
+    return live ? ['Back at least three, and say why.', 'Investing locks at zero.'] : []
   }
-  if (scene === 'lineup') return 'Three minutes to pitch. Three minutes of judges’ questions.'
-  if (scene === 'practice') return 'Nothing here counts.'
-  return ''
+  if (scene === 'lineup') return b.lineup.length > 6 ? [] : ['Three minutes to pitch.', 'Three minutes of judges’ questions.']
+  if (scene === 'practice') return ['Nothing here counts.']
+  return []
 }
 
 function BoardGate({ onOpen }: { onOpen: (key: string) => void }) {
@@ -118,13 +120,13 @@ function BoardGate({ onOpen }: { onOpen: (key: string) => void }) {
     setBusy(true); setMsg(null)
     const r = await api.board(k)
     setBusy(false)
-    if (r.ok) onOpen(k); else setMsg(r.code === 'no_entry' ? "That doesn't open Demo Day. Check it and try again." : r.message)
+    if (r.ok) onOpen(k); else setMsg(r.code === 'no_entry' ? 'That is not the password. Check it and try again.' : r.message)
   }
   return (
     <form onSubmit={submit} className="b-gate" noValidate>
       <Mark className="size-12" />
       <h1 className="display mt-6 text-hero">The room’s board</h1>
-      <label htmlFor="bk" className="mt-8 block text-small text-ink-muted">Password or room code</label>
+      <label htmlFor="bk" className="mt-8 block text-small text-ink-muted">Password</label>
       <input id="bk" type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={value} onChange={(e) => { setValue(e.target.value); setMsg(null) }}
         className="mt-2 h-13 w-full rounded-control border border-line-strong bg-surface px-4 text-lead text-ink" />
       {msg && <p role="alert" className="mt-2 text-small text-bad">{msg}</p>}
@@ -228,17 +230,21 @@ function winnerLines(prize: PrizeKey, w: Winner): { main: string; sub: string | 
 
 /** solo: one winner, the face beside the name, at one size whatever the name (a long name takes two lines).
  *  tie: two or more, side by side. all: every prize on one board, every name at the size the longest needs. */
-function WinnerCard({ prize, w, detail, mode, sizeBy }: { prize: PrizeKey; w: Winner; detail?: string; mode: 'solo' | 'tie' | 'all'; sizeBy?: string }) {
+function WinnerCard({ prize, w, detail, mode, sizeBy, figures = true }: { prize: PrizeKey; w: Winner; detail?: string; mode: 'solo' | 'tie' | 'all'; sizeBy?: string; figures?: boolean }) {
   const { main, sub } = winnerLines(prize, w)
-  // all: one size for every name, set by the longest; a very long name takes two lines there
-  const two = mode === 'all' && (sizeBy ?? main).length > 20
-  const size: CSSProperties = mode === 'all' ? { ...fit(two ? (sizeBy ?? main).slice(0, Math.ceil((sizeBy ?? main).length / 2) + 2) : sizeBy ?? main, 4.2), ...(two ? { minHeight: '2.08em' } : {}) }
-    : { fontSize: `calc(var(--u) * ${mode === 'tie' ? 4.6 : main.length > 30 ? 5 : 7.4})` }
+  // all: every name at one size. Short names share a big line; with a long one among them, a smaller size and as
+  // many lines as the longest needs, held open under every name so the rows below stay level.
+  const longest = sizeBy ?? main
+  const long = mode === 'all' && longest.length > 16
+  const lines = long ? Math.min(3, Math.ceil((longest.length * 0.56 * 2.6) / 26)) : 1
+  const size: CSSProperties = mode === 'all' ? (long ? { fontSize: 'calc(var(--u) * 2.6)', minHeight: `${(lines * 1.04).toFixed(2)}em` } : fit(longest, 4.2))
+    : { fontSize: `calc(var(--u) * ${mode === 'tie' ? 4.6 : main.length > 30 ? 4.6 : 7.4})` }
   return (
     <div className={cn('b-winner', mode === 'solo' && 'solo')}>
       <span className="b-pop"><BFace card={w} /></span>
       <div>
-        <h2 className={cn('b-title b-gold b-pop late', (mode !== 'all' || two) && 'wrap')} style={size} data-testid="board-winner">{main}</h2>
+        {mode === 'solo' && <p className="b-kicker b-in">{PRIZES[prize].title}</p>}
+        <h2 className={cn('b-title b-gold b-pop late', (mode !== 'all' || long) && 'wrap')} style={size} data-testid="board-winner">{main}</h2>
         {(sub || mode === 'all') && <p className="b-sub b-in">{sub ?? ' '}</p>}
         {prize === 'judgment' && w.total !== undefined && mode !== 'all' && (
           <>
@@ -246,8 +252,8 @@ function WinnerCard({ prize, w, detail, mode, sizeBy }: { prize: PrizeKey; w: Wi
             <p className="b-split b-in">{usdShort(w.room ?? 0)} from the room, {usdShort(w.judges ?? 0)} from the judges</p>
           </>
         )}
-        {prize === 'judgment' && w.total !== undefined && mode === 'all' && <p className="b-chip b-in">{usd(w.total)}</p>}
-        {prize !== 'judgment' && detail && <p className="b-chip b-in">{detail}</p>}
+        {prize === 'judgment' && w.total !== undefined && mode === 'all' && figures && <p className="b-chip b-in">{usd(w.total)}</p>}
+        {prize !== 'judgment' && detail && figures && <p className="b-chip b-in">{detail}</p>}
       </div>
     </div>
   )
@@ -258,12 +264,14 @@ function AwardsScene({ b, current }: { b: Board; current: PrizeKey | 'all' | nul
   if (current === 'all') {
     const out = PRIZE_ORDER.map(byKey).filter((p) => p.status === 'revealed' && (p.winners?.length ?? 0) > 0)
     const longest = out.flatMap((p) => p.winners!.map((w) => winnerLines(p.key, w).main)).reduce((a, s) => (s.length > a.length ? s : a), '')
+    // a figure under every winner or under none: one prize with no number would leave a hole in the row
+    const figures = out.every((p) => p.key === 'judgment' || !!p.detail)
     return (
       <div className="b-all b-in" data-testid="board-all" style={{ gridTemplateColumns: out.length < 3 ? `repeat(${Math.max(out.length, 1)}, minmax(0, 1fr))` : undefined }}>
         {out.map((p) => (
           <div key={p.key}>
             <h3>{PRIZES[p.key].title}</h3>
-            {p.winners!.map((w, i) => <WinnerCard key={i} prize={p.key} w={w} detail={p.detail} mode="all" sizeBy={longest} />)}
+            {p.winners!.map((w, i) => <WinnerCard key={i} prize={p.key} w={w} detail={p.detail} mode="all" sizeBy={longest} figures={figures} />)}
           </div>
         ))}
       </div>
@@ -289,7 +297,7 @@ function AwardsScene({ b, current }: { b: Board; current: PrizeKey | 'all' | nul
   const many = p.winners.length
   return (
     <div className="flex w-full flex-col items-center" key={`${current}-out`} data-testid="board-reveal">
-      <p className="b-kicker b-in">{PRIZES[current].title}</p>
+      <p className={cn('b-kicker b-in', many === 1 && 'b-ktop-solo')}>{PRIZES[current].title}</p>
       <div className="b-winners">
         {p.winners.map((w, i) => <WinnerCard key={i} prize={current} w={w} detail={p.detail} mode={many > 1 ? 'tie' : 'solo'} />)}
       </div>

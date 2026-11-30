@@ -41,7 +41,7 @@ function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (on:
 
 function Pill({ tone, children }: { tone: 'live' | 'done' | 'idle'; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-1 text-micro font-semibold',
+    <span className={cn('inline-flex items-center gap-2 whitespace-nowrap rounded-pill px-2.5 py-1 text-micro font-semibold',
       tone === 'live' ? 'bg-money-wash text-money' : tone === 'done' ? 'bg-surface-2 text-ink-soft' : 'bg-surface-2 text-ink-muted')}>
       {tone === 'live' && <LiveDot />}{children}
     </span>
@@ -273,7 +273,7 @@ function StartTab({ s, h, act, busy }: Ctx) {
       <section className={CARD}>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-lead font-semibold tracking-tight">Students must use their own link</h2>
+            <h2 className="text-lead font-semibold tracking-tight">Students need their own link</h2>
             <p className="mt-1.5 text-small text-ink-muted">{s.students_by_link ? 'On now. A student’s $1M opens only from their own link.' : 'Off now. A student can also pick their name from the list.'}</p>
           </div>
           <Switch on={s.students_by_link} disabled={busy} label="Students come in only by their own link" onChange={(on) => act(() => hostApi.linkOnly(h, on))} />
@@ -342,7 +342,7 @@ function RoundCard({ s, h, act, busy, now, r }: Ctx & { r: 1 | 2 }) {
           <p className="mt-4 text-body text-ink-soft">Investing is closed.</p>
           <button disabled={busy} onClick={() => act(() => hostApi.round(h, r, 'extend', 2))} className={cn(QUIET, 'mt-4 w-full')}>Reopen for 2 minutes</button>
           <Confirm disabled={busy} label="Start this round over (keeps every bet)" again="Tap again to start it over" onConfirm={() => act(() => hostApi.round(h, r, 'reset'))}
-            className="mt-3 block rounded-pill px-3 py-2 text-small text-ink-muted underline underline-offset-4" />
+            className="-ml-3 mt-3 block rounded-pill px-3 py-2 text-small text-ink-muted underline underline-offset-4" />
         </>
       )}
 
@@ -401,12 +401,14 @@ function PitchesTab(ctx: Ctx) {
   const byN = useMemo(() => new Map(s.ventures.map((v) => [v.n, v])), [s.ventures])
   const needle = q.trim().toLowerCase()
   const pool = useMemo(() => {
-    const open = s.ventures.filter((v) => !draft.includes(v.n) && (!needle || `${v.name} ${v.builder ?? ''} ${v.n} ${pad2(v.n)}`.toLowerCase().includes(needle)))
+    const open = s.ventures.filter((v) => !v.feedback_only && !draft.includes(v.n) && (!needle || `${v.name} ${v.builder ?? ''} ${v.n} ${pad2(v.n)}`.toLowerCase().includes(needle)))
     if (!totals) return needle ? open.slice(0, 8) : []
     const room = new Map(totals.map((t) => [t.n, t]))
     return open.sort((a, b) => (room.get(b.n)?.room ?? 0) - (room.get(a.n)?.room ?? 0)).slice(0, needle ? 8 : 10)
   }, [s.ventures, draft, needle, totals])
   const room = useMemo(() => new Map((totals ?? []).map((t) => [t.n, t])), [totals])
+  // someone looking for the auditor's venture is told why it is not on offer
+  const barred = needle ? s.ventures.filter((v) => v.feedback_only && `${v.name} ${v.builder ?? ''} ${v.n} ${pad2(v.n)}`.toLowerCase().includes(needle)) : []
   const move = (i: number, d: -1 | 1) => { const next = [...draft]; const j = i + d; if (j < 0 || j >= next.length) return; [next[i], next[j]] = [next[j], next[i]]; setDraft(next) }
   const shuffle = () => { const next = [...draft]; for (let i = next.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [next[i], next[j]] = [next[j], next[i]] } setDraft(next) }
 
@@ -434,7 +436,7 @@ function PitchesTab(ctx: Ctx) {
                 <li key={n} className="flex items-center gap-3 py-2.5">
                   <span className="num w-6 shrink-0 text-lead font-semibold text-money">{i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-medium text-ink">{v?.name ?? `Table ${n}`}</span>
+                    <span className="block text-body font-medium leading-snug text-ink [overflow-wrap:anywhere]">{v?.name ?? `Table ${n}`}</span>
                     <span className="block truncate text-small text-ink-muted">{v?.builder}</span>
                   </span>
                   <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Earlier" className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink active:bg-surface-2 disabled:opacity-30"><ArrowUp className="size-5" /></button>
@@ -455,6 +457,7 @@ function PitchesTab(ctx: Ctx) {
         )}
         {draft.length > 1 && <button onClick={shuffle} className="mt-3 flex items-center gap-2 py-1 text-small font-semibold text-money"><Shuffle className="size-4" aria-hidden="true" />Shuffle the order</button>}
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add by table number or name" aria-label="Add a venture by table number or name" className={cn(FIELD, 'mt-3')} data-testid="pitcher-search" />
+        {barred.map((v) => <p key={v.n} className="mt-2 text-small text-ink-soft" data-testid="barred">{v.name} is not in the final pitches: {(v.builder ?? '').split(' ')[0]} is auditing the course.</p>)}
         <div className="mt-3"><CountToggle on={count} set={setCount} /></div>
         {count && pool.length > 0 && <p className="mt-3 text-small text-ink-soft">The room’s money so far, most first.</p>}
         {pool.length > 0 && (
@@ -462,7 +465,7 @@ function PitchesTab(ctx: Ctx) {
             {pool.map((v) => (
               <li key={v.n}>
                 <button disabled={draft.length >= 8} onClick={() => { setDraft([...draft, v.n]); setQ('') }} data-add={v.n} className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left disabled:opacity-40">
-                  <span className="min-w-0 flex-1"><span className="block truncate text-body text-ink">{v.name}</span><span className="block truncate text-small text-ink-muted">Table {pad2(v.n)}, {v.builder}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-body leading-snug text-ink [overflow-wrap:anywhere]">{v.name}</span><span className="block truncate text-small text-ink-muted">Table {pad2(v.n)}, {v.builder}</span></span>
                   {room.get(v.n) && <span className="num shrink-0 text-small font-semibold text-ink">{usdShort(room.get(v.n)!.room)}</span>}
                   <span className="shrink-0 text-small font-semibold text-money">Add</span>
                 </button>
@@ -509,7 +512,7 @@ function PitchesTab(ctx: Ctx) {
                     <span className="num w-6 shrink-0 text-lead font-semibold text-money">{i + 1}</span>
                     <Face src={v?.photo ?? null} name={v?.builder ?? null} className="size-10 text-small" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-body font-semibold text-ink">{v?.name}</span>
+                      <span className="block text-body font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{v?.name}</span>
                       <span className="block truncate text-small text-ink-muted">{v?.builder}</span>
                     </span>
                     {on ? (
@@ -530,7 +533,7 @@ function PitchesTab(ctx: Ctx) {
           </ol>
           <div className="mt-3 grid gap-2.5">
             {next !== undefined && <button disabled={busy} onClick={() => act(() => hostApi.pitch(h, next, 'up'))} className={cur?.phase === 'questions' || !cur ? PRIMARY : QUIET} data-testid="pitch-next">{cur ? 'Next' : 'First up'}: {byN.get(next)?.name}</button>}
-            {cur && <button disabled={busy} onClick={() => act(() => hostApi.pitch(h, cur.n, 'off'))} className={QUIET}>Back to the pitch list</button>}
+            {cur && <button disabled={busy} onClick={() => act(() => hostApi.pitch(h, cur.n, 'off'))} className={QUIET}>Put the list back on the board</button>}
           </div>
         </section>
       )}
@@ -556,7 +559,7 @@ function AwardsTab(ctx: Ctx) {
         <button disabled={busy} onClick={() => act(() => hostApi.prize(h, null, 'title'))} className={cn(QUIET, 'mt-3 w-full')} data-testid="awards-title">Put “The awards” on the board</button>
       </section>
 
-      {PRIZE_ORDER.map((key, i) => <PrizeCard key={key} {...ctx} prize={key} place={i + 1} next={key === nextUp} />)}
+      {PRIZE_ORDER.map((key, i) => <PrizeCard key={key} {...ctx} prize={key} place={i + 1} next={key === nextUp} leader={key === 'judgment' && totals && totals[0]?.total > 0 ? totals.filter((t) => t.total === totals[0].total).map((t) => `${t.name}, ${usd(t.total)}`).join(' and ') : null} />)}
 
       <section className={CARD}>
         <button disabled={busy || revealed === 0} onClick={() => act(() => hostApi.prize(h, null, 'all'))} className={cn(revealed === 3 ? PRIMARY : QUIET, 'w-full')} data-testid="awards-all">Show every winner together</button>
@@ -574,7 +577,7 @@ function AwardsTab(ctx: Ctx) {
                 <span className="num w-6 shrink-0 pt-0.5 text-small text-ink-muted">{i + 1}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-body leading-snug text-ink">{t.name}</span>
-                  <span className="num mt-0.5 block text-small text-ink-muted">{t.total === 0 ? 'No money yet' : `${usdShort(t.room)} from the room, ${usdShort(t.judges)} from the judges`}</span>
+                  <span className="num mt-0.5 block text-small text-ink-muted">{t.feedback_only ? 'Takes feedback, not money' : t.total === 0 ? 'No money yet' : `${usdShort(t.room)} room, ${usdShort(t.judges)} judges`}</span>
                 </span>
                 {t.total > 0 && <span className="num shrink-0 text-body font-semibold text-money">{usd(t.total)}</span>}
               </li>
@@ -586,7 +589,7 @@ function AwardsTab(ctx: Ctx) {
   )
 }
 
-function PrizeCard({ s, h, act, busy, prize, place, next }: Ctx & { prize: PrizeKey; place: number; next: boolean }) {
+function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { prize: PrizeKey; place: number; next: boolean; leader: string | null }) {
   const p = s.prizes.prizes.find((x) => x.key === prize)!
   const winners = p.winners ?? []
   const entered = prize !== 'judgment'
@@ -598,6 +601,8 @@ function PrizeCard({ s, h, act, busy, prize, place, next }: Ctx & { prize: Prize
   const save = (list: typeof winners, d = detail) => act(() => hostApi.prize(h, prize, 'set', asSet(list), d))
   const needle = q.trim().toLowerCase()
   const hits = needle ? s.ventures.filter((v) => !winners.some((w) => w.n === v.n) && `${v.name} ${v.builder ?? ''} ${v.n} ${pad2(v.n)}`.toLowerCase().includes(needle)).slice(0, 5) : []
+  // Most Spark points is a person's prize: a student with no venture of their own is in the class too
+  const mates = prize === 'spark' && needle ? (s.classmates ?? []).filter((m) => m.toLowerCase().includes(needle) && !winners.some((w) => w.name === m)) : []
   const who = (w: (typeof winners)[number]) => (prize === 'spark' ? w.builder ?? w.name : w.name)
   const canShow = !entered || winners.length > 0
   return (
@@ -630,7 +635,15 @@ function PrizeCard({ s, h, act, busy, prize, place, next }: Ctx & { prize: Prize
                 <li key={v.n}>
                   <button disabled={busy} onClick={() => { setQ(''); void save([...winners, { n: v.n, name: v.name }]) }} data-win={v.n} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left">
                     <span className="num w-7 shrink-0 text-body font-semibold text-money">{pad2(v.n)}</span>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-body text-ink">{prize === 'spark' ? v.builder : v.name}</span><span className="block truncate text-small text-ink-muted">{prize === 'spark' ? v.name : v.builder}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block text-body leading-snug text-ink [overflow-wrap:anywhere]">{prize === 'spark' ? v.builder : v.name}</span><span className="block truncate text-small text-ink-muted">{prize === 'spark' ? v.name : v.builder}</span></span>
+                  </button>
+                </li>
+              ))}
+              {mates.map((m) => (
+                <li key={m}>
+                  <button disabled={busy} onClick={() => { setQ(''); void save([...winners, { name: m }]) }} data-mate={m} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left">
+                    <span className="w-7 shrink-0" />
+                    <span className="min-w-0 flex-1"><span className="block text-body leading-snug text-ink">{m}</span><span className="block text-small text-ink-muted">In the class</span></span>
                   </button>
                 </li>
               ))}
@@ -641,12 +654,13 @@ function PrizeCard({ s, h, act, busy, prize, place, next }: Ctx & { prize: Prize
           )}
           <label htmlFor={`detail-${prize}`} className="mt-3 block text-small text-ink-muted">{prize === 'cx' ? 'Tokens to show with the winner (optional)' : 'Spark to show with the winner (optional)'}</label>
           <div className="mt-1.5 flex gap-2">
-            <input id={`detail-${prize}`} value={detail} onChange={(e) => { setDetail(e.target.value); setDirty(true) }} maxLength={60} placeholder={prize === 'cx' ? '14 tokens' : '1,240 Spark'} className={FIELD} data-testid={`detail-${prize}`} />
+            <input id={`detail-${prize}`} value={detail} onChange={(e) => { setDetail(e.target.value); setDirty(true) }} maxLength={60} placeholder={prize === 'cx' ? 'Leave blank, or type 14 tokens' : 'Leave blank, or type 1,240 Spark'} className={FIELD} data-testid={`detail-${prize}`} />
             {dirty && <button disabled={busy} onClick={async () => { if (await save(winners)) setDirty(false) }} className={cn(PRIMARY, 'shrink-0')}>Save</button>}
           </div>
         </div>
       )}
 
+      {prize === 'judgment' && p.status !== 'revealed' && leader && <p className="mt-3 text-small text-ink-soft" data-testid="leader">If you reveal now: <span className="font-semibold text-ink">{leader}</span>.</p>}
       {p.status === 'revealed' && prize === 'judgment' && winners.length > 0 && (
         <p className="mt-3 text-body font-semibold text-ink">Winner: {winners.map((w) => `${w.name}, ${usd(w.total ?? 0)}`).join(' and ')}</p>
       )}
@@ -655,7 +669,7 @@ function PrizeCard({ s, h, act, busy, prize, place, next }: Ctx & { prize: Prize
         {p.status === 'hidden' && <button disabled={busy || !canShow} onClick={() => act(() => hostApi.prize(h, prize, 'name'))} className={next ? PRIMARY : QUIET} data-testid={`name-${prize}`}>Show the prize name</button>}
         {p.status === 'named' && <button disabled={busy || !canShow} onClick={() => act(() => hostApi.prize(h, prize, 'reveal'))} className={PRIMARY} data-testid={`reveal-${prize}`}>Reveal the winner</button>}
         {p.status === 'revealed' && s.prizes.current !== prize && <button disabled={busy} onClick={() => act(() => hostApi.prize(h, prize, 'reveal'))} className={QUIET}>Show again</button>}
-        {p.status !== 'hidden' && <Confirm disabled={busy} label="Hide" again="Tap again to hide" onConfirm={() => act(() => hostApi.prize(h, prize, 'hide'))} className="justify-self-start rounded-pill px-3 py-2 text-small text-ink-muted underline underline-offset-4" />}
+        {p.status !== 'hidden' && <Confirm disabled={busy} label="Hide" again="Tap again to hide" onConfirm={() => act(() => hostApi.prize(h, prize, 'hide'))} className="-ml-3 justify-self-start rounded-pill px-3 py-2 text-small text-ink-muted underline underline-offset-4" />}
       </div>
       {entered && winners.length === 0 && <p className="mt-2 text-small text-ink-muted">Enter the winner first.</p>}
     </section>

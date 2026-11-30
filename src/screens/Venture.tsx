@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
+import { Feedback, FeedbackBar } from '@/screens/Feedback'
 import { InvestBar } from '@/screens/Invest'
 import { JudgeNote } from '@/screens/JudgeNote'
 import { pad2, roundWord } from '@/lib/format'
@@ -83,9 +84,9 @@ export function VentureScreen({ n }: { n: number }) {
         </section>
       )}
 
-      <JudgeNote n={v.n} />
+      {v.feedback_only ? <Feedback venture={v} /> : <JudgeNote n={v.n} />}
 
-      <InvestBar venture={v} />
+      {v.feedback_only ? <FeedbackBar venture={v} /> : <InvestBar venture={v} />}
     </main>
   )
 }

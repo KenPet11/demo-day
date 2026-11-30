@@ -4,6 +4,8 @@ export type Venture = {
   n: number; code: string; round: 1 | 2; name: string | null; builder: string | null; partners: string | null
   objective: string | null; job: string | null; job_time: string | null; video: string | null
   cx_url: string | null; cx_text: string | null; photo: string | null; pitching: boolean; pitch_order: number | null
+  /** This builder audits the course: the venture takes feedback, not money, and is never in the final pitches. */
+  feedback_only?: boolean
 }
 export type Round = { round: number; label: string; opens_at: string | null; closes_at: string | null; open: boolean }
 // students_by_link: the host's one setting. When true, a student's account opens only from their own link.
@@ -86,17 +88,19 @@ export type Board = {
   ok: true; now: string; scene: Scene; round: number | null; rounds: Round[]; ventures: number
   lineup: (Card & { order: number })[]; pitch: Pitch | null; practice: Practice; awards: Awards
 }
-export type HostVenture = { n: number; name: string; builder: string | null; round: 1 | 2; photo: string | null; pitching: boolean; pitch_order: number | null }
+export type HostVenture = { n: number; name: string; builder: string | null; round: 1 | 2; photo: string | null; pitching: boolean; pitch_order: number | null; feedback_only?: boolean }
 export type HostState = {
   ok: true; now: string; rounds: Round[]
   stage: { scene?: Scene; round?: number; pitch?: { n: number; phase: 'up' | 'pitch' | 'questions'; ends_at?: string } }
   practice: Practice; prizes: Awards
   judges: { name: string; present: boolean; share: number; placed: number }[]
   ventures: HostVenture[]
+  /** students in the class with no venture of their own: still part of any list of the class */
+  classmates?: string[]
   counts: { students: number; guests: number; backers: number; bets: number }
   students_by_link: boolean
 }
-export type Totals = { ok: true; ventures: { n: number; name: string; builder: string | null; round: number; pitching: boolean; room: number; judges: number; total: number; backers: number }[] }
+export type Totals = { ok: true; ventures: { n: number; name: string; builder: string | null; round: number; pitching: boolean; feedback_only?: boolean; room: number; judges: number; total: number; backers: number }[] }
 type Ok = { ok: true }
 
 /** What only the host key opens. A tap is sent once: a second start would restart a clock. */
