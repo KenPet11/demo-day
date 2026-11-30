@@ -45,7 +45,7 @@ export function VentureScreen({ n }: { n: number }) {
       <p className="mt-4 text-lead text-ink-soft">Built by <span className="font-semibold text-ink">{v.builder}</span></p>
       <p className="mt-1.5 text-small text-ink-muted">Table {v.n}. Demos in round {roundWord(v.round)}, at {ROUND_TIMES[v.round]}.{v.partners ? ` Partner: ${v.partners}.` : ''}{v.pitching ? ' Pitching to the judges.' : ''}</p>
 
-      {v.objective && <p className="mt-7 text-[1.1875rem] leading-snug tracking-tight text-ink">{v.objective}</p>}
+      {v.objective && <p className="mt-7 text-[1.1875rem] leading-snug tracking-tight text-ink [overflow-wrap:anywhere]">{v.objective}</p>}
 
       {v.job ? (
         <section className="mt-9">

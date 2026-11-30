@@ -34,8 +34,9 @@ function useCount(target: number, ms = 700) {
 
 /** The bar under a profile: the one place a bet starts. */
 export function InvestBar({ venture }: { venture: Venture }) {
-  const { account, token, askWho } = useStore()
+  const { account, token, askWho, guide } = useStore()
   const { rounds, now } = useLiveRound()
+  const anyPitching = guide?.ventures.some((v) => v.pitching) ?? false
   const state = standing(account, venture, now, rounds)
   const mine = account?.investments.find((b) => b.venture === venture.n)
   const r = roundWord(account?.person.role === 'judge' ? 3 : venture.round)
@@ -48,7 +49,8 @@ export function InvestBar({ venture }: { venture: Venture }) {
     locked: mine ? `Locked in: ${usd(mine.amount)} from you.` : `Round ${r} is locked.`,
     yours: 'This one is yours or your partner’s. Your money goes to the others.',
     no_money: `You demo in this round. Your money is for round ${other}.`,
-    not_pitching: 'Judges back the ventures that pitch. This one is not on the list.',
+    // until the pitchers are named there is no list to be off of
+    not_pitching: anyPitching ? 'This one is not pitching. Your share is for the ventures that pitch.' : 'Your share opens with the pitches.',
   }
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg">
@@ -73,7 +75,7 @@ const FIELD = 'w-full rounded-field border-[1.5px] border-pad-line bg-pad-field 
 const CTA = 'h-14 w-full rounded-control bg-pad-cta text-lead font-semibold text-pad-cta-ink transition-colors active:bg-pad-cta-press disabled:bg-pad-cta-off disabled:text-pad-cta-off-ink'
 
 export function InvestScreen({ n }: { n: number }) {
-  const { guide, account, invest } = useStore()
+  const { guide, account, invest, refresh } = useStore()
   const venture = guide?.ventures.find((v) => v.n === n)
   const now = useNow()
   const draft = useMemo(() => session.draft(n), [n])
@@ -131,6 +133,7 @@ export function InvestScreen({ n }: { n: number }) {
     if (!r.ok) {
       setError(r.code === 'locked' ? 'The round locked before this went through. Your bet did not go in.' : r.message)
       if (['over', 'cap_half', 'cap_quarter', 'amount'].includes(r.code)) setStep('amount')
+      if (r.code === 'locked' || r.code === 'not_open') void refresh()   // the clock and the button catch up with the lock at once
       return
     }
     session.setDraft(n, null)
@@ -231,7 +234,7 @@ export function InvestScreen({ n }: { n: number }) {
             <div className="min-h-4 flex-1" />
             {error && <p role="alert" className="mb-3 text-small font-semibold text-pad-error">{error}</p>}
             <button disabled={!canSend} onClick={() => send(amount)} className={CTA} data-testid="send">
-              {busy ? 'Placing it' : `Back ${venture.name} with ${usdShort(amount)}`}
+              {busy ? 'Placing it' : `Back ${(venture.name ?? '').length <= 18 ? venture.name : 'it'} with ${usdShort(amount)}`}
             </button>
           </>
         )}

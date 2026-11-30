@@ -15,6 +15,25 @@ const results = []
 const check = (ok, what, detail = '') => { results.push({ ok, what, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}${detail ? '  [' + detail + ']' : ''}`) }
 const text = async (page, id) => (await page.getByTestId(id).innerText()).replace(/\s+/g, ' ').trim()
 const keys = async (page, digits) => { for (const k of digits) await page.getByRole('button', { name: k, exact: true }).click() }
+// How well a piece of text stands off what is painted behind it (1 = invisible, 21 = black on white). The colours
+// are read from a painted pixel, so any colour notation works; every see-through layer under the text is blended in.
+const contrast = (locator) => locator.evaluate((el) => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1
+  const cx = cv.getContext('2d', { willReadFrequently: true })
+  const rgba = (css) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = css; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255] }
+  const chain = []
+  for (let n = el; n; n = n.parentElement) chain.unshift(n)
+  let bg = [255, 255, 255]
+  for (const n of chain) {
+    const c = rgba(getComputedStyle(n).backgroundColor)
+    bg = bg.map((v, i) => v * (1 - c[3]) + c[i] * c[3])
+  }
+  const t = rgba(getComputedStyle(el).color)
+  const fg = bg.map((v, i) => v * (1 - t[3]) + t[i] * t[3])
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x)
+  return (a + 0.05) / (b + 0.05)
+})
 
 const g = await rpc('guide', { p_key: door })
 const byN = Object.fromEntries(g.ventures.map((v) => [v.n, v]))
@@ -83,6 +102,8 @@ try {
 
   // ---------- leave in the middle of the next bet, come back
   await page.getByTestId('another').click()
+  const chip = await contrast(page.getByText('You backed it with').first())
+  check(chip >= 4.5, 'back on the guide, "You backed it with" can be read on the venture just backed', `contrast ${chip.toFixed(1)} to 1`)
   await page.locator('[data-n="6"]').click()
   await page.getByTestId('back-it').click()
   await keys(page, ['3', '0', '0', '000'])
@@ -162,12 +183,21 @@ try {
   ;({ ctx, page } = await fresh())
   await page.goto(`${root}#/me/${JUDGE}`)
   await page.getByTestId('ventures').locator('li').first().waitFor()
+  await page.getByTestId('live-head').waitFor({ timeout: 20000 })
+  const judgeHead = await text(page, 'live-head')
+  check(/is for the pitches/.test(judgeHead) && !/You demo/.test(judgeHead), 'a judge at the fair is told their money is for the pitches, not that they demo', judgeHead)
   await page.goto(`${root}#/venture/3`)
-  await page.getByText('Judges back the ventures that pitch').waitFor()
+  await page.getByText('Your share opens with the pitches').waitFor()
+  check((await page.getByText('not pitching').count()) === 0, 'before the pitchers are named, no profile tells a judge it is "not pitching"')
   await page.getByTestId('judge-note').fill('Sharp on what one run costs.')
   await page.getByTestId('save-note').click(); await page.getByText('Saved.').waitFor()
   check(true, 'a judge can leave a note at the fair and cannot place money there')
+  await hostRpc('host_round', { p_round: 1, p_action: 'stop' })   // the break: no round is live when the pitchers are named
   await hostRpc('host_pitching', { p_ns: [3, 4] })
+  await page.goto(`${root}#/`); await page.reload(); await page.getByRole('tab', { name: 'Pitching' }).waitFor({ timeout: 20000 })
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'with the pitchers named, the four tabs fit a phone and the page does not slide sideways')
+  await page.goto(`${root}#/venture/5`); await page.getByText('This one is not pitching').waitFor()
+  await page.goto(`${root}#/venture/3`)
   await hostRpc('host_round', { p_round: 3, p_action: 'start', p_minutes: null })
   await page.reload(); await page.getByTestId('back-it').waitFor({ timeout: 20000 })
   await page.getByTestId('back-it').click()
@@ -186,8 +216,15 @@ try {
   check(!/sim-|Rehearsal|\$\d{3},\d{3}/.test(signedOut), 'a signed-out browser sees the password screen and nothing else, even mid-round')
   await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
   await page.getByTestId('ventures').locator('li').first().waitFor()
+  const getIn = await contrast(page.getByRole('button', { name: /Get your/ }))
+  check(getIn >= 4.5, 'the "Get your $1M" button in the top bar can be read', `contrast ${getIn.toFixed(1)} to 1`)
   const withPw = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
   check(!/backed it with|\$4,000,000|\$125K/.test(withPw), 'with only the password: the guide, and nobody\'s bets or totals')
+  await ctx.close()
+  ;({ ctx, page } = await fresh())                          // a guest with no camera types the room code from the door sign
+  await page.goto(root)
+  await page.getByLabel('Password').fill(door.toUpperCase()); await page.getByRole('button', { name: 'Open the guide' }).click()
+  check(await page.getByLabel('Your full name').waitFor({ timeout: 8000 }).then(() => true, () => false), 'the room code typed by hand asks for a name, as the scanned door sign does')
   await ctx.close()
   const totals = await hostRpc('host_totals')
   const t3 = totals.ventures.find((v) => v.n === 3)

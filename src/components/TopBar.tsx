@@ -33,7 +33,7 @@ export function TopBar() {
             {mine && mine.money > 0 && <span className="num font-semibold text-money">{usdShort(mine.left)}</span>}
           </button>
         ) : showSetup ? (
-          <button onClick={() => askWho(true)} className="rounded-pill bg-chip px-3.5 py-1.5 text-small font-semibold text-chip-ink">
+          <button onClick={() => askWho(true)} className="rounded-pill bg-cta px-3.5 py-1.5 text-small font-semibold text-cta-ink active:bg-cta-press">
             Get your $1M
           </button>
         ) : null}

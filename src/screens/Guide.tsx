@@ -21,6 +21,7 @@ export function GuideScreen() {
   // When a round goes live, show that round: the ventures you can put money on right now.
   useEffect(() => { if (liveRound === 1 || liveRound === 2) setFilter(liveRound); else if (liveRound === 3) setFilter(3) }, [liveRound])
   const mine = account && open ? account.rounds.find((r) => r.round === open.round) : null
+  const share = judge ? account?.rounds.find((r) => r.round === 3)?.money ?? 0 : 0
   const bets = useMemo(() => new Map((account?.investments ?? []).map((b) => [b.venture, b.amount])), [account])
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -42,12 +43,17 @@ export function GuideScreen() {
               <h1 className="num display text-hero" data-testid="live-left">{usd(mine.left)}</h1>
               <p className="mt-1.5 text-body text-ink-soft">left{open.round === 3 ? ' of your share, for the pitches' : ` in round ${roundWord(open.round)}`}{judge ? '.' : `. Back at least three: one up to ${usdShort(mine.top_cap)}, the rest up to ${usdShort(mine.other_cap)} each.`}</p>
             </>
+          ) : judge && open.round !== 3 ? (
+            <>
+              <h1 className="display text-title">{share > 0 ? `Your ${usdShort(share)} is for the pitches.` : 'Your money is for the pitches.'}</h1>
+              <p className="mt-1.5 text-body text-ink-soft">At a table, open the venture to leave its builder a note.</p>
+            </>
           ) : (
             <h1 className="display text-title">
               {open.round === 3 ? (judge ? 'Your share is not open.' : 'The judges are backing the pitches.') : account ? `You demo in round ${roundWord(open.round)}. Your money is for the other round.` : `Round ${roundWord(open.round)} is live.`}
             </h1>
           )}
-          {offline && <p role="status" className="mt-3 rounded-control border border-line-strong bg-surface px-3 py-2 text-small text-ink-soft">You are offline. Bets wait until you are back.</p>}
+          {offline && <p role="status" className="mt-3 rounded-control border border-line-strong bg-surface px-3 py-2 text-small text-ink-soft">You are offline. Nothing can be placed until you are back.</p>}
         </section>
       ) : (
         <section className="pt-7 sm:pt-10">
@@ -64,7 +70,7 @@ export function GuideScreen() {
             {tabs.map((t) => (
               <button key={t.id} role="tab" aria-selected={filter === t.id} onClick={() => setFilter(t.id)}
                 className={cn('flex-1 whitespace-nowrap rounded-pill px-2.5 py-1.5 text-small font-medium transition-colors sm:flex-none sm:px-3.5', filter === t.id ? 'bg-ink text-bg' : 'text-ink-muted hover:text-ink')}>
-                {t.label}{t.sub && !open && <span className={cn('num ml-1.5 font-normal', filter === t.id ? 'opacity-70' : 'opacity-80')}>{t.sub.replace(' PM', '')}<span className="hidden sm:inline"> PM</span></span>}
+                {t.label}{t.sub && !open && !anyPitching && <span className={cn('num ml-1.5 font-normal', filter === t.id ? 'opacity-70' : 'opacity-80')}>{t.sub.replace(' PM', '')}<span className="hidden sm:inline"> PM</span></span>}
               </button>
             ))}
           </div>
@@ -88,7 +94,7 @@ export function GuideScreen() {
                   </span>
                   <span className="mt-0.5 block truncate text-small text-ink-soft">{v.builder}</span>
                   {v.objective && <span className="mt-1.5 line-clamp-2 text-small text-ink-muted">{v.objective}</span>}
-                  {bet ? <span className="num mt-2 inline-block rounded-pill bg-chip px-2.5 py-0.5 text-micro font-semibold text-chip-ink">You backed it with {usdShort(bet)}</span> : null}
+                  {bet ? <span className="num mt-2 inline-block rounded-pill bg-money-wash px-2.5 py-0.5 text-micro font-semibold text-money">You backed it with {usdShort(bet)}</span> : null}
                 </span>
               </button>
             </li>

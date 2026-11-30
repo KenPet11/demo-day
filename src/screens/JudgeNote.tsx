@@ -24,7 +24,7 @@ export function JudgeNote({ n }: { n: number }) {
       <p className="mt-1 text-small text-ink-muted">Only if you feel like it. It reaches them with your name, after today.</p>
       <textarea id="judge-note" value={body} onChange={(e) => { setBody(e.target.value); setState('idle') }} rows={3} maxLength={2000}
         placeholder="What you would tell them"
-        className="mt-3 w-full resize-none rounded-control border border-line-strong bg-bg p-3 text-body text-ink placeholder:text-ink-muted" data-testid="judge-note" />
+        className="mt-3 w-full resize-none rounded-field border border-line-strong bg-bg p-3.5 text-body text-ink placeholder:text-ink-muted" data-testid="judge-note" />
       <div className="mt-2 flex items-center justify-between gap-3">
         <p className="text-small text-ink-muted" aria-live="polite">{state === 'saved' ? 'Saved.' : state === 'error' ? message : body.trim() !== saved.trim() ? 'Not saved yet.' : ''}</p>
         <button onClick={save} disabled={state === 'saving' || body.trim() === saved.trim()} className="h-10 rounded-pill bg-ink px-4 text-small font-semibold text-bg disabled:opacity-35" data-testid="save-note">

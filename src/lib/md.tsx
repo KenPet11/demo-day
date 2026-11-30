@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 // paragraphs, lists, bold, italics, code and links. Nothing is run as HTML.
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = []
-  const re = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])|(https?:\/\/[^\s<>)\]]+))/g
+  // the last alternative: a link to a file in the builder's own repo opens nothing here, so it shows as its words
+  const re = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])|(https?:\/\/[^\s<>)\]]+)|\[([^\]]+)\]\((?!https?:\/\/)[^)\s]+\))/g
   let last = 0, m: RegExpExecArray | null, i = 0
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index))
@@ -18,6 +19,7 @@ function inline(text: string, key: string): ReactNode[] {
       out.push(<a key={k} href={url} target="_blank" rel="noreferrer noopener" className="break-all underline decoration-line-strong underline-offset-2">{url.replace(/^https?:\/\//, '')}</a>)
       if (url.length < m[7].length) out.push(m[7].slice(url.length))
     }
+    else if (m[8]) out.push(m[8])
     last = m.index + m[0].length
   }
   if (last < text.length) out.push(text.slice(last))
@@ -53,5 +55,6 @@ export function Markdown({ text, className }: { text: string; className?: string
     while (i < lines.length && lines[i].trim() && !/^\s*(\d+[.)]|[-*•])\s+/.test(lines[i])) { para.push(lines[i].trim()); i++ }
     blocks.push(<p key={b++}>{inline(para.join(' '), `p${b}`)}</p>)
   }
-  return <div className={className ?? 'space-y-3'}>{blocks}</div>
+  // a long file path or address in a builder's words breaks inside the screen, never past it
+  return <div className={`${className ?? 'space-y-3'} [overflow-wrap:anywhere]`}>{blocks}</div>
 }
