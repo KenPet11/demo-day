@@ -355,7 +355,7 @@ export function VentureScreen({ n }: { n: number }) {
       )}
       {v.cx_url && (
         <a href={v.cx_url} target="_blank" rel="noreferrer noopener" className={`flex h-12 w-full items-center justify-center gap-2 rounded-control border border-line-strong text-body font-semibold text-ink ${v.video ? 'mt-2.5' : table ? 'mt-3' : 'mt-8'}`} data-testid="try-it">
-          <SquareArrowOutUpRight className="size-4" aria-hidden="true" /> Try what the customer sees
+          <SquareArrowOutUpRight className="size-4" aria-hidden="true" /> Try the experience
         </a>
       )}
 
