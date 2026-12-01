@@ -11,6 +11,9 @@ export type Store = {
   guide: Guide | null
   account: Account | null
   offline: boolean
+  /** The Most Spark Points award has been revealed on the room's board. Until then a venture's page keeps the
+   *  builder's place in the class to itself, so the award is a reveal (her word, 2026-12-01). */
+  sparkOut: boolean
   badLink: boolean   // the address carried a personal link the database does not know
   whoOpen: boolean
   askWho: (open: boolean, then?: string) => void
@@ -40,22 +43,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [guide, setGuide] = useState<Guide | null>(() => (session.key ? (session.guide as Guide | null) : null))
   const [account, setAccount] = useState<Account | null>(null)
   const [offline, setOffline] = useState(false)
+  const [sparkOut, setSparkOut] = useState(false)
   const [badLink, setBadLink] = useState(false)
   const [whoOpen, setWhoOpen] = useState(false)
   const pendingCard = useRef<string | null>(null)
   const afterWho = useRef<string | null>(null)
   const busy = useRef(false)
 
+  // Whether the Most Spark Points award is out, from the room's board (the key that opens the guide opens it too).
+  // A read that fails changes nothing: the place stays as it was, hidden until a read says the award is revealed.
+  const loadAwards = useCallback(async (key: string) => {
+    const b = await api.board(key)
+    if (b.ok) setSparkOut((b.awards?.prizes ?? []).some((p) => p.key === 'spark' && p.status === 'revealed'))
+  }, [])
+
   const loadGuide = useCallback(async (key: string): Promise<'ok' | 'denied' | 'offline'> => {
     const g = await api.guide(key)
     if (g.ok) {
       setGuide(g); session.guide = g; setOffline(false)
+      void loadAwards(key)
       return 'ok'
     }
     if (g.code === 'no_entry') return 'denied'
     setOffline(true)
     return 'offline'
-  }, [])
+  }, [loadAwards])
 
   const loadAccount = useCallback(async (t: string) => {
     const a = await api.me(t)
@@ -202,7 +214,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPhase('gate')
   }, [])
 
-  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, vote, forget, startOver }),
-    [phase, kind, token, guide, account, offline, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, vote, forget, startOver])
+  const value = useMemo<Store>(() => ({ phase, kind, token, guide, account, offline, sparkOut, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, vote, forget, startOver }),
+    [phase, kind, token, guide, account, offline, sparkOut, badLink, whoOpen, askWho, unlock, identify, refresh, invest, note, vote, forget, startOver])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

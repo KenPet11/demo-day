@@ -192,7 +192,7 @@ function CxVote({ v, at }: { v: Venture; at: 'top' | 'bottom' }) {
 }
 
 export function VentureScreen({ n }: { n: number }) {
-  const { guide, account, token, askWho } = useStore()
+  const { guide, account, token, askWho, sparkOut } = useStore()
   const v = guide?.ventures.find((x) => x.n === n)
   useEffect(() => { window.scrollTo(0, 0) }, [n])
   const { rounds, now } = useLiveRound()
@@ -231,7 +231,8 @@ export function VentureScreen({ n }: { n: number }) {
   const learned = said(story.learned) ? story.learned : null
   const spark = typeof v.spark === 'number' && v.spark > 0 ? v.spark : null
   // their place in the class by Spark, small beside the figure: credit where it is due (her word, 2026-11-30). Equal Spark shares a place.
-  const sparkPlace = spark != null ? 1 + guide.ventures.filter((x) => typeof x.spark === 'number' && x.spark > spark).length : null
+  // It shows only once the Most Spark Points award has been revealed on the room's board, so the page does not give the winner away (her word, 2026-12-01).
+  const sparkPlace = sparkOut && spark != null ? 1 + guide.ventures.filter((x) => typeof x.spark === 'number' && x.spark > spark).length : null
   const mine = account?.investments.find((b) => b.venture === v.n)
   // a long name is set smaller so it never runs past two lines on a phone and the sentence under it stays on the first screen
   const len = (v.name ?? '').length

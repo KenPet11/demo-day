@@ -50,7 +50,7 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
   }, [account, bets, guide, hostKey])
 
   const value = useMemo<Store>(() => ({
-    phase: guide ? 'ready' : 'boot', kind: 'person', token: 'practice', guide, account: guide ? account : null, offline, badLink: false, whoOpen: false,
+    phase: guide ? 'ready' : 'boot', kind: 'person', token: 'practice', guide, account: guide ? account : null, offline, sparkOut: false, badLink: false, whoOpen: false,
     askWho: () => {}, unlock: async () => null, identify: async () => {}, refresh: load, invest,
     note: async () => ({ ok: false as const, code: 'judges_only', message: 'Notes are for judges.' }),
     vote: async () => ({ ok: false as const, code: 'practice', message: 'No voting in practice.' }), forget: () => {}, startOver: () => {},
