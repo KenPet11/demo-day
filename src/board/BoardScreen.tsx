@@ -107,7 +107,7 @@ export function BoardScreen() {
         {!b && <Mark className="size-16 animate-pulse" />}
         {b && scene === 'welcome' && <Welcome b={b} />}
         {b && scene === 'round' && <RoundScene b={b} now={now} />}
-        {b && scene === 'lineup' && <Lineup b={b} />}
+        {b && scene === 'lineup' && <Lineup b={b} now={now} />}
         {b && scene === 'pitch' && b.pitch && <PitchScene b={b} now={now} />}
         {b && scene === 'practice' && <PracticeScene b={b} />}
       </div>
@@ -125,14 +125,17 @@ export function BoardScreen() {
 
 const timeOfDay = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
+/** The judges' money has opened and locked: every pitch has been heard. */
+const pitchesDone = (b: Board, now: number) => { const r = b.rounds.find((x) => x.round === 3); return !!r?.opens_at && !!r.closes_at && Date.parse(r.closes_at) <= now }
+
 function foot(scene: string, b: Board, now: number): string[] {
   if (scene === 'welcome') return ['Scan any table card to start.']
   if (scene === 'round') {
     const r = b.rounds.find((x) => x.round === b.round)
     const live = !!r?.opens_at && (!r.closes_at || Date.parse(r.closes_at) > now)
-    return live ? ['Back at least three, and say why.', 'Investing locks at zero.'] : []
+    return live ? ['Back at least three.', 'Spend your builder credits before time runs out.'] : []
   }
-  if (scene === 'lineup') return b.lineup.length > 6 ? [] : ['Three minutes to pitch.', 'Three minutes of judges’ questions.']
+  if (scene === 'lineup') return pitchesDone(b, now) ? ['The judges’ bets are final.'] : b.lineup.length > 6 ? [] : ['Three minutes to pitch.', 'Three minutes of judges’ questions.']
   if (scene === 'practice') return ['Nothing here counts.']
   return []
 }
@@ -199,10 +202,11 @@ function RoundScene({ b, now }: { b: Board; now: number }) {
   )
 }
 
-function Lineup({ b }: { b: Board }) {
+function Lineup({ b, now }: { b: Board; now: number }) {
+  const title = pitchesDone(b, now) ? 'The pitches are done' : 'Pitching to the judges'
   return (
     <div className="b-in flex w-full flex-col items-center">
-      <h1 className="b-title" style={fit('Pitching to the judges', b.lineup.length > 6 ? 4 : 5)}>Pitching to the judges</h1>
+      <h1 className="b-title" style={fit('Pitching to the judges', b.lineup.length > 6 ? 4 : 5)}>{title}</h1>
       <ol className={cn('b-lineup', b.lineup.length <= 3 && 'few', b.lineup.length > 6 && 'many')} data-testid="board-lineup">
         {b.lineup.map((v, i) => (
           <li key={v.n} className="b-row">

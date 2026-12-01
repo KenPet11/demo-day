@@ -55,7 +55,7 @@ export function AccountScreen() {
       {account.cx && (
         <section className="mt-9" data-testid="account-vote">
           <div className="flex items-baseline justify-between border-b border-line-strong pb-2">
-            <h2 className="text-lead font-semibold">Best customer experience</h2>
+            <h2 className="text-lead font-semibold">Best Customer Experience</h2>
             <p className="text-small text-ink-muted">{account.cx.state === 'open' ? 'Voting is open' : account.cx.state === 'closed' ? 'Voting is closed' : 'Opens with round one'}</p>
           </div>
           {account.cx.vote ? (

@@ -61,10 +61,6 @@ export function GuideScreen() {
     return ventures.filter((v) => (filter === 0 || (filter === 3 ? v.pitching : v.round === filter)) &&
       (!needle || fold(`${v.name ?? ''} ${v.builder ?? ''} ${v.n}`).includes(needle)))
   }, [ventures, filter, q])
-  // "Last changed Mon, Nov 30, 10:19 AM": the day and the time the profiles last moved, on Eastern time wherever the phone is
-  const updated = guide?.updated_at
-    ? new Date(guide.updated_at).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-    : null
   // Before anything has opened, a person who is known gets their own day in one line: their venture's number and round,
   // when their money opens and how much it is.
   const everOpened = (guide?.rounds ?? []).some((r) => r.opens_at)
@@ -74,8 +70,7 @@ export function GuideScreen() {
   const yours = !account || everOpened ? null
     : judge ? (share > 0 ? `Your ${usdShort(share)} is for the pitches, after both rounds. When you visit a venture, open its page to leave the builder a note.` : null)
     : own ? `Venture ${pad2(own.n)} is yours. You demo in round ${roundWord(own.round)}, and in round ${roundWord(3 - own.round)} you have ${usdShort(purse(3 - own.round))} to back the others.`
-    : purse(1) > 0 && purse(2) > 0 ? `You have ${usdShort(purse(1))} to back ventures in each round.`
-    : null
+    : null   // a guest's money is in the strip under the top bar, and nowhere twice (her word, 2026-12-01)
   // no clock times on any screen: the day's times may move (her word, 2026-11-30). The countdown is the clock.
   const tabs: { id: Filter; label: string }[] = [
     { id: 0, label: 'All' }, { id: 1, label: 'Round one' }, { id: 2, label: 'Round two' },
@@ -114,8 +109,6 @@ export function GuideScreen() {
               {own && <button onClick={() => go(`venture/${own.n}`)} className="mt-2 text-small font-semibold text-money underline underline-offset-4">Check your page</button>}
             </div>
           )}
-          {/* a label, not a sentence: no full stop (her word, 2026-11-30) */}
-          {updated && <p className="mt-4 text-small text-ink-muted" data-testid="last-changed">Last changed {updated}</p>}
           {offline && <p role="status" className="mt-3 rounded-control border border-line-strong bg-surface px-3 py-2 text-small text-ink-soft">You are offline. This is the last guide this phone loaded.</p>}
         </section>
       )}

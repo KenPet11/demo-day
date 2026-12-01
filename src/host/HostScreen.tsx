@@ -476,6 +476,8 @@ function PitchesTab(ctx: Ctx) {
   const [seenLive, setSeenLive] = useState(liveKey)
   useEffect(() => { if (liveKey !== seenLive) { setSeenLive(liveKey); setDraftState(live); hostSession.pitchers = null } }, [liveKey, seenLive, live])
   const announced = draft.length === live.length && draft.every((n, i) => n === live[i])
+  // what the room put into each venture on the list, in dollars, while she is still deciding it
+  const totals = useTotals(h, draft.length > 0 && !announced)
   const [q, setQ] = useState('')
   const [built, setBuilt] = useState<Proposal | null>(null)
   const [byHand, setByHand] = useState(false)
@@ -503,6 +505,7 @@ function PitchesTab(ctx: Ctx) {
   const r3 = s.rounds.find((x) => x.round === 3)
   const r3left = r3?.closes_at ? Date.parse(r3.closes_at) - now : null
   const r3open = !!r3?.opens_at && (r3left === null || r3left > 0)
+  const r3locked = !!r3?.opens_at && r3left !== null && r3left <= 0
   const cur = s.stage.pitch
   const curIndex = cur ? live.indexOf(cur.n) : -1
   const next = live[curIndex + 1]
@@ -512,11 +515,15 @@ function PitchesTab(ctx: Ctx) {
   // One gold button, and it steps through the pitches: whatever comes next is always in the same place.
   const step: { label: string; hint: string; run: () => void; twice?: string } | null =
     live.length === 0 ? null
+    // the judges' money has opened and locked: the pitches are over, whatever card was last on the board
+    : r3locked ? { label: 'Go to the awards', hint: 'Every pitch is done and the judges’ money is locked', run: () => goTab('awards') }
     : !cur ? { label: `First up: ${byN.get(live[0])?.name ?? ''}`, hint: 'Puts their card on the board. The clock waits for you', run: () => pitch(live[0], 'up') }
     : cur.phase === 'up' ? { label: 'Start the pitch', hint: r3?.opens_at ? 'Starts three minutes on the board' : 'Starts three minutes on the board and opens the judges’ money', run: () => pitch(cur.n, 'pitch') }
     : cur.phase === 'pitch' ? { label: 'Start questions', hint: 'Starts three minutes of judges’ questions', run: () => pitch(cur.n, 'questions') }
     : next !== undefined ? { label: `Next: ${byN.get(next)?.name ?? ''}`, hint: 'Puts the next card on the board', run: () => pitch(next, 'up') }
-    : r3open ? { label: 'Lock the judges’ money', twice: 'Tap again to lock', hint: 'That was the last pitch. Once locked, the judges’ bets are final and the top prize can be revealed', run: () => act(() => hostApi.round(h, 3, 'stop')) }
+    : r3open ? { label: 'Lock the judges’ money', twice: 'Tap again to lock', hint: 'That was the last pitch. Once locked, the judges’ bets are final and the top prize can be revealed',
+        // locking also takes the last pitcher's card and its running clock off the board: the list goes back up, under "The pitches are done"
+        run: () => act(async () => { const r = await hostApi.round(h, 3, 'stop'); if (r.ok) await hostApi.pitch(h, cur.n, 'off'); return r }) }
     : { label: 'Go to the awards', hint: 'Every pitch is done and the judges’ money is locked', run: () => goTab('awards') }
 
   return (
@@ -548,8 +555,8 @@ function PitchesTab(ctx: Ctx) {
                   </span>
                   {on ? (
                     <span className="shrink-0 text-right">
-                      <span className="num block text-lead font-semibold text-money" data-testid="pitch-clock">{cur!.phase === 'up' ? '3:00' : pleft !== null && pleft > 0 ? clock(pleft) : 'Time'}</span>
-                      <span className="block text-micro text-ink-soft">{cur!.phase === 'up' ? 'Card up' : cur!.phase === 'pitch' ? 'Pitching' : 'Questions'}</span>
+                      <span className="num block text-lead font-semibold text-money" data-testid="pitch-clock">{r3locked ? 'Done' : cur!.phase === 'up' ? '3:00' : pleft !== null && pleft > 0 ? clock(pleft) : 'Time'}</span>
+                      <span className="block text-micro text-ink-soft">{r3locked ? 'Locked' : cur!.phase === 'up' ? 'Card up' : cur!.phase === 'pitch' ? 'Pitching' : 'Questions'}</span>
                     </span>
                   ) : (
                     <button disabled={busy} onClick={() => pitch(n, 'up')} className="shrink-0 rounded-pill border border-line-strong px-3.5 py-2.5 text-small font-semibold text-ink">Show card</button>
@@ -589,7 +596,10 @@ function PitchesTab(ctx: Ctx) {
           <ol className="mt-3 divide-y divide-line" data-testid="draft">
             {draft.map((n, i) => {
               const v = byN.get(n)
-              const why = picks.includes(n) ? 'Your pick' : fromRoom.has(n) ? 'The room’s money' : null
+              // the venture's dollars from the room beside why it is on the list (her word, 2026-12-01: "see the venture dollars")
+              const room = totals?.find((t) => t.n === n)?.room
+              const dollars = room != null ? `${usd(room)} from the room` : null
+              const why = picks.includes(n) ? (dollars ? `Your pick, ${dollars}` : 'Your pick') : dollars ?? (fromRoom.has(n) ? 'The room’s money' : null)
               return (
                 <li key={n} className="flex items-center gap-3 py-2.5" data-draft={n}>
                   <span className="num w-6 shrink-0 text-lead font-semibold text-money">{i + 1}</span>

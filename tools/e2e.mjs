@@ -70,9 +70,9 @@ try {
     await page.goto(root); await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Open the guide' }).click()
     await page.getByTestId('just-looking').click({ timeout: 20000 }).catch(() => {})
     await page.getByTestId('ventures').locator('li').first().waitFor()
-    const charge = await text(page, 'guide-charge'), changed = await text(page, 'last-changed'), all = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
+    const charge = await text(page, 'guide-charge'), all = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
     check(charge === 'Fund the Builder who demonstrates the strongest AI judgment.' && /^\d+ Ventures\. 45 Days\.$/.test(await text(page, 'guide-head')), 'the guide\'s head says "N Ventures. 45 Days." and her line, word for word', charge)
-    check(/^Last changed (Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d\d [AP]M$/.test(changed), '"Last changed" gives the day and the time and ends with no full stop', changed)
+    check((await page.getByTestId('last-changed').count()) === 0 && !/Last changed/.test(all), 'the guide carries no "Last changed" line (her word, 2026-12-01)')
     check(!/being updated|runs one whole job live/i.test(all), 'the note that profiles are being updated today is gone, and so is the longer sentence')
     await ctx.close()
   }
@@ -267,7 +267,7 @@ try {
   ;({ ctx, page } = await fresh())
   await page.goto(`${root}#/door/${door}`)
   await page.getByLabel('Your full name').waitFor()
-  const studentTab = await page.getByRole('tab', { name: 'Student in the class' }).count()
+  const studentTab = await page.getByRole('tab', { name: 'Student', exact: true }).count()
   await page.getByLabel('Your full name').fill('sim-student rehearsal'); await page.getByTestId('join').click()
   if (!linkOnly) {
     check(studentTab === 1, 'setting off: the name screen offers "Student in the class"')

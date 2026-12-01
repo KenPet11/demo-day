@@ -18,7 +18,7 @@ export function useLiveRound() {
 /** What this person has left to spend, wherever they are in the app, in their own numbers and with the cap that
  *  applies to them. Every figure is the database's (the account it sent): a guest's round is not a student's, and
  *  a judge's share has no cap. Null for someone with no account, or who holds no money. */
-export function wallet(account: Account | null, liveRound: number | null, now: number): { amount: string; what: string; rule: string | null; live?: boolean } | null {
+export function wallet(account: Account | null, liveRound: number | null, now: number): { amount: string; what: string; amount2?: string; what2?: string; rule: string | null; live?: boolean } | null {
   if (!account) return null
   const judge = account.person.role === 'judge'
   const mine = account.rounds.filter((r) => r.money > 0)
@@ -34,7 +34,7 @@ export function wallet(account: Account | null, liveRound: number | null, now: n
   }
   if (judge) return { amount: usd(ahead[0].left), what: 'left, for the pitches', rule: rule(ahead[0]) }
   if (ahead.length === 1) return { amount: usd(ahead[0].left), what: `left, for round ${roundWord(ahead[0].round)}`, rule: rule(ahead[0]) }
-  return { amount: usd(ahead[0].left), what: `for round ${roundWord(ahead[0].round)} and ${usd(ahead[1].left)} for round ${roundWord(ahead[1].round)}`, rule: rule(ahead[0]) }
+  return { amount: usd(ahead[0].left), what: `for round ${roundWord(ahead[0].round)} and`, amount2: usd(ahead[1].left), what2: `for round ${roundWord(ahead[1].round)}`, rule: rule(ahead[0]) }
 }
 
 export function TopBar() {
@@ -88,7 +88,7 @@ export function TopBar() {
       {w && (
         <button onClick={() => go('account')} className="block w-full border-t border-line bg-surface text-left" data-testid="wallet" aria-label="Your builder credits. Open your account">
           <span className="mx-auto flex w-full max-w-5xl flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2">
-            <span className="text-small text-ink"><span className="num font-semibold text-money">{w.amount}</span> {w.what}</span>
+            <span className="text-small text-ink"><span className="num font-semibold text-money">{w.amount}</span> {w.what}{w.amount2 && <> <span className="num font-semibold text-money">{w.amount2}</span> {w.what2}</>}</span>
             {w.rule && <span className="text-micro text-ink-muted">{w.rule}</span>}
           </span>
         </button>

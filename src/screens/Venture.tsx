@@ -146,16 +146,16 @@ function CxVote({ v, at }: { v: Venture; at: 'top' | 'bottom' }) {
       <div className="mt-2.5" data-testid="cx-vote" data-state={state}>
         {here ? (
           <div className="flex min-h-13 items-center justify-between gap-3 rounded-control border-[1.5px] border-money px-5 py-2">
-            <p className="text-body font-semibold text-money" data-testid="cx-here">Your vote for Best customer experience is here</p>
+            <p className="text-body font-semibold text-money" data-testid="cx-here">Your vote for Best Customer Experience is here</p>
             <button disabled={busy} onClick={() => cast(null)} className="shrink-0 py-1 text-small text-ink-muted underline underline-offset-4" data-testid="cx-back">Take it back</button>
           </div>
         ) : other ? (
           <>
-            <button disabled={busy} onClick={() => cast(v.n)} className={WIDE} data-testid="cx-move">Move my vote for Best customer experience here</button>
+            <button disabled={busy} onClick={() => cast(v.n)} className={WIDE} data-testid="cx-move">Move my vote for Best Customer Experience here</button>
             <p className="mt-1.5 text-center text-small text-ink-muted">Your one vote is on <span className="font-semibold text-ink-soft">{other.name}</span></p>
           </>
         ) : (
-          <button disabled={busy} onClick={() => (token ? cast(v.n) : askWho(true, `venture/${v.n}`))} className={WIDE} data-testid="cx-give">Vote for Best customer experience</button>
+          <button disabled={busy} onClick={() => (token ? cast(v.n) : askWho(true, `venture/${v.n}`))} className={WIDE} data-testid="cx-give">Vote for Best Customer Experience</button>
         )}
         {msg && <p role="alert" className="mt-2 text-small text-bad">{msg}</p>}
       </div>
@@ -163,7 +163,7 @@ function CxVote({ v, at }: { v: Venture; at: 'top' | 'bottom' }) {
   }
   return (
     <section className="mt-9 rounded-card border border-line-strong p-4" data-testid="cx-vote" data-state={state}>
-      <h2 className="text-small font-semibold text-ink-muted">Best customer experience</h2>
+      <h2 className="text-small font-semibold text-ink-muted">Best Customer Experience</h2>
       {state === 'not_open' ? (
         <p className="mt-2 text-body text-ink-soft">Everyone has one vote. Voting opens when round one starts.</p>
       ) : state === 'closed' ? (

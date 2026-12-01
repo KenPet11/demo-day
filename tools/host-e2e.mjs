@@ -360,7 +360,7 @@ try {
   await hostPage.getByTestId('name-spark').click()
   await board.getByTestId('board-prize').waitFor({ timeout: 10000 })
   await hostPage.getByTestId('reveal-spark').click()
-  await board.locator('.aw-words .aw-tab', { hasText: 'Most Spark points' }).waitFor({ timeout: 15000 })
+  await board.locator('.aw-words .aw-tab', { hasText: 'Most Spark Points' }).waitFor({ timeout: 15000 })
   check((await winnerOn(board)) === byN[12].builder && (await underOn(board)) === byN[12].name, 'Most Spark points: the same order, the builder\'s name large and the venture\'s name under it', await winnerOn(board))
   await sleep(2400); await shot(board, 'board-13-spark')
   await hostPage.getByTestId('name-judgment').click()

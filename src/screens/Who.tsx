@@ -53,8 +53,8 @@ export function Who() {
   }
 
   return (
-    <Drawer open={whoOpen} onOpenChange={(o) => askWho(o)}>
-      <DrawerContent className="mx-auto max-h-[92dvh] max-w-lg border-line-strong bg-surface">
+    <Drawer open={whoOpen} onOpenChange={(o) => askWho(o)} direction="top" repositionInputs={false}>
+      <DrawerContent className="mx-auto max-w-lg overflow-y-auto border-line-strong bg-surface data-[vaul-drawer-direction=top]:mb-0 data-[vaul-drawer-direction=top]:max-h-[92dvh]">
         {asGuest ? (
           <>
             <DrawerHeader className="items-start px-5 pt-5 !text-left">
@@ -72,12 +72,11 @@ export function Who() {
           <>
             <DrawerHeader className="items-start px-5 pt-5 !text-left">
               <DrawerTitle className="display text-title">Get your builder credits</DrawerTitle>
-              <DrawerDescription className="text-small text-ink-muted">Builder credits are the play money you invest today. Your name goes with them and with your reasons: builders see who backed them.</DrawerDescription>
             </DrawerHeader>
-            <div className="px-5 pb-8">
+            <div className="px-5 pb-6">
               {!linkOnly && (
                 <div role="tablist" className="flex rounded-pill border border-line-strong bg-bg p-1">
-                  {([['guest', 'Mentor or guest'], ['student', 'Student in the class']] as const).map(([id, label]) => (
+                  {([['guest', 'Mentor or guest'], ['student', 'Student']] as const).map(([id, label]) => (
                     <button key={id} role="tab" aria-selected={mode === id} onClick={() => { setMode(id); setError(null) }}
                       className={cn('flex-1 rounded-pill py-2 text-small font-medium', mode === id ? 'bg-ink text-bg' : 'text-ink-muted')}>{label}</button>
                   ))}
@@ -86,7 +85,6 @@ export function Who() {
 
               {mode === 'guest' ? (
                 <form onSubmit={join} className={cn('space-y-3', linkOnly ? 'mt-1' : 'mt-4')}>
-                  <p className="text-small text-ink-soft" data-testid="own-link">{linkOnly ? 'Student or judge? Open your own link instead. Lost it? Ask Kendyl.' : 'Judge? Open the personal link Kendyl sent you instead.'}</p>
                   <label htmlFor="who-name" className="block text-small text-ink-muted">Your full name</label>
                   <Input id="who-name" value={name} onChange={(e) => { setName(e.target.value); setError(null) }} autoComplete="name" autoCapitalize="words" enterKeyHint="go"
                     className="h-13 rounded-control border-line-strong bg-bg px-4 text-lead" />
@@ -94,6 +92,7 @@ export function Who() {
                     {busy ? 'Setting up' : 'Get my builder credits'}
                   </Button>
                   <p className="text-small text-ink-muted">You get $1,000,000 in builder credits: $500,000 for each round.</p>
+                  <p className="text-small text-ink-soft" data-testid="own-link">{linkOnly ? 'Student or judge? Open your own link instead. Lost it? Ask Kendyl.' : 'Judge? Open the personal link Kendyl sent you instead.'}</p>
                   <button type="button" onClick={() => askWho(false)} data-testid="just-looking" className="h-11 w-full text-small text-ink-muted underline underline-offset-4">Just looking for now</button>
                 </form>
               ) : (
@@ -112,6 +111,7 @@ export function Who() {
                 </div>
               )}
               {error && <p role="alert" className="mt-3 text-small text-bad">{error}</p>}
+              <DrawerDescription className="mt-3 text-small text-ink-muted">Builder credits are the play money you invest today. Your name goes with them and with your reasons: builders see who backed them.</DrawerDescription>
             </div>
           </>
         )}
