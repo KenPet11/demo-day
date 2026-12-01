@@ -35,7 +35,7 @@ function Objective({ text, onOpen }: { text: string; onOpen: () => void }) {
     return () => ro.disconnect()
   }, [text, open])
   return (
-    <div className="pb-4 pl-[3.375rem]">
+    <div className="pb-4 pl-[3.625rem]">
       <p ref={ref} onClick={onOpen} className={cn('cursor-pointer text-small leading-relaxed text-ink-muted [overflow-wrap:anywhere]', cut && !open && 'line-clamp-3')} data-testid="card-objective">{text}</p>
       {(cut || open) && <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-1 py-1 text-small font-medium text-money" data-testid="show-more">{open ? 'Show less' : 'Show more'}</button>}
     </div>
@@ -143,14 +143,14 @@ export function GuideScreen() {
             <li key={v.n} className="border-b border-line">
               {/* the card opens the venture's page; the builder's name is its own link, to their LinkedIn, as on the page (her word, 2026-11-30) */}
               <div className={cn('flex w-full items-start gap-3.5 pt-4 text-left', sentence(v) ? 'pb-2' : 'pb-4')}>
-                <button onClick={() => go(`venture/${v.n}`)} tabIndex={-1} aria-hidden="true" className="flex shrink-0 items-start gap-3.5">
-                  <span className="num w-10 shrink-0 pt-0.5 text-left text-[1.75rem] font-semibold leading-none text-money">{pad2(v.n)}</span>
+                {/* the venture's name and who built it lead; the number is small, as on the venture's own page (her word,
+                    2026-11-30: the big number "means nothing and takes up the most space"). It stays because the printed cards carry it. */}
+                <button onClick={() => go(`venture/${v.n}`)} tabIndex={-1} aria-hidden="true" className="shrink-0">
                   <Face src={v.photo} name={v.builder} className="mt-0.5 size-11 text-small" />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <button onClick={() => go(`venture/${v.n}`)} data-n={v.n} className="group flex w-full items-baseline justify-between gap-3 text-left">
+                  <button onClick={() => go(`venture/${v.n}`)} data-n={v.n} className="group block w-full text-left">
                     <span className="line-clamp-2 text-lead font-semibold leading-snug tracking-tight text-ink group-hover:text-money">{v.name ?? 'Name to come'}</span>
-                    {(v.pitching || filter === 0) && <span className="shrink-0 text-micro text-ink-muted">{v.pitching ? 'Pitching' : `Round ${v.round === 1 ? 'one' : 'two'}`}</span>}
                   </button>
                   {v.linkedin ? (
                     <a href={v.linkedin} target="_blank" rel="noreferrer noopener" aria-label={`${v.builder} on LinkedIn`} className="mt-0.5 inline-flex max-w-full items-center gap-1.5 py-0.5 text-small text-ink-soft underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-money" data-testid="card-linkedin">
@@ -164,6 +164,10 @@ export function GuideScreen() {
                     </div>
                   )}
                 </div>
+                <button onClick={() => go(`venture/${v.n}`)} tabIndex={-1} className="shrink-0 pt-1 text-right text-micro leading-snug text-ink-muted" aria-label={`Number ${v.n}`}>
+                  <span className="block" data-testid="card-number">No. <span className="num text-small font-semibold text-money">{pad2(v.n)}</span></span>
+                  {(v.pitching || filter === 0) && <span className="block">{v.pitching ? 'Pitching' : `Round ${v.round === 1 ? 'one' : 'two'}`}</span>}
+                </button>
               </div>
               {sentence(v) && <Objective text={sentence(v)!} onOpen={() => go(`venture/${v.n}`)} />}
             </li>

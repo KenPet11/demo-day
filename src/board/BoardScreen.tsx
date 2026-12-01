@@ -255,7 +255,8 @@ function PitchScene({ b, now }: { b: Board; now: number }) {
       <div className="b-card" ref={cardRef}>
         <div className="b-who">
           <BFace card={p} />
-          <p className="b-by"><b>{p.builder}</b>{p.n ? <span>Venture {pad2(p.n)}</span> : null}</p>
+          {/* the builder's name, then the venture's name, and nothing else: no venture number (her word, 2026-11-30) */}
+          <p className="b-by"><b>{p.builder}</b></p>
         </div>
         <h1 className="b-title wrap" style={{ fontSize: `calc(var(--u) * ${nameSize})` }}>{p.name}</h1>
         {o && <p className="b-obj" ref={objRef} data-testid="board-pitch-objective">{o}</p>}

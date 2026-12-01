@@ -139,7 +139,7 @@ function CxVote({ v }: { v: Venture }) {
     <section className="mt-9 rounded-card border border-line-strong p-4" data-testid="cx-vote" data-state={state}>
       <h2 className="text-small font-semibold text-ink-muted">Best customer experience</h2>
       {state === 'not_open' ? (
-        <p className="mt-2 text-body text-ink-soft">Everyone has one vote. Voting opens when round one starts</p>
+        <p className="mt-2 text-body text-ink-soft">Everyone has one vote. Voting opens when round one starts.</p>
       ) : state === 'closed' ? (
         <p className="mt-2 text-body text-ink">Your vote went here</p>
       ) : blocked ? (

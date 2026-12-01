@@ -97,7 +97,6 @@
 .b-pitch .b-face { width: calc(var(--u) * 7.5); height: calc(var(--u) * 7.5); font-size: calc(var(--u) * 2.6); }
 .b-pitch .b-by { font-size: calc(var(--u) * 2.9); line-height: 1.18; }
 .b-pitch .b-by b { display: block; font-weight: 650; color: var(--b-ink); }
-.b-pitch .b-by span { display: block; margin-top: calc(var(--u) * 0.3); font-size: calc(var(--u) * 2.3); color: var(--b-soft); }
 .b-pitch .b-title { margin-top: calc(var(--u) * 1.8); }
 .b-obj { margin-top: calc(var(--u) * 1.5); line-height: 1.28; color: var(--b-soft); text-wrap: pretty; }
 .b-timer { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; height: calc(var(--u) * 33); padding: calc(var(--u) * 2); border-radius: calc(var(--u) * 3); background: var(--b-panel); border: 1px solid var(--b-line); }

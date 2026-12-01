@@ -4,7 +4,7 @@ import { useStore } from '@/app/store'
 import { Face, useNow } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
 import type { Venture } from '@/lib/api'
-import { clock, pad2, roundWord, usd, usdShort, wordCount } from '@/lib/format'
+import { clock, roundWord, usd, usdShort, wordCount } from '@/lib/format'
 import { go } from '@/lib/router'
 import { judgeAmount, limits, quickAmounts, standing } from '@/lib/rules'
 import { session } from '@/lib/session'
@@ -164,7 +164,7 @@ export function InvestScreen({ n }: { n: number }) {
       <Face src={venture.photo} name={venture.builder} className="size-11 text-small" />
       <div className="min-w-0">
         <p className="truncate text-lead font-semibold tracking-tight text-pad-ink">{venture.name}</p>
-        <p className="truncate text-small text-pad-muted">Venture {pad2(venture.n)}, {venture.builder}</p>
+        <p className="truncate text-small text-pad-muted">{venture.builder}</p>
       </div>
     </div>
   )
