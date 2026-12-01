@@ -281,7 +281,6 @@ export function InvestScreen({ n }: { n: number }) {
                 <h1 className="display mt-7 text-title text-pad-ink" data-testid="done-title">Your money is back from {venture.name}.</h1>
               )}
               {placed.amount > 0 && reason.trim() && <p className="mt-4 max-w-[30ch] text-body text-pad-muted [text-wrap:balance]">“{reason.trim()}”</p>}
-              <p className="mt-4 text-small font-semibold text-pad-ink" data-testid="saved">{placed.amount > 0 ? 'Saved. Close the app and it is still here' : 'Saved'}</p>
               <p className="mt-3 text-lead text-pad-muted">
                 {placed.count > 0 && !L.judge ? (placed.count < 3 ? `${placed.count} of 3 backed. ` : `${placed.count} backed. `) : ''}<span className="num font-semibold text-pad-ink">{usd(leftShown)}</span> left{L.round === 3 ? ' of your share' : ` in round ${roundWord(L.round)}`}.
               </p>

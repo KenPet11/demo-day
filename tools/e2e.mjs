@@ -163,7 +163,7 @@ try {
     await v.ctx.close()
   }
   // saved the moment it is sent: the same phone closed and opened again, and a second phone by the same link, both show it
-  check(/^Saved\. Close the app and it is still here$/.test(await text(page, 'saved')), 'the receipt says the bet is saved, and that closing the app loses nothing', await text(page, 'saved'))
+  check((await page.getByTestId('saved').count()) === 0, 'the receipt carries no "Saved. Close the app" line (her word 2026-12-01: confusing, not needed)')
   {
     const reopened = await fresh(await ctx.storageState())
     await reopened.page.goto(`${root}#/venture/4`)
