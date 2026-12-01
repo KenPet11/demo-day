@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
+import { fold } from '@/lib/format'
 import { session } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +30,7 @@ export function Who() {
   }, [whoOpen, mode, people])
   useEffect(() => { if (!whoOpen) setAsGuest(null) }, [whoOpen])
 
-  const matches = useMemo(() => (people ?? []).filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase())), [people, q])
+  const matches = useMemo(() => (people ?? []).filter((p) => fold(p.name).includes(fold(q.trim()))), [people, q])
 
   async function join(e: FormEvent) {
     e.preventDefault()

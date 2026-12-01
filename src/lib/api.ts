@@ -38,6 +38,8 @@ export type Venture = {
   cx_url: string | null; cx_text: string | null; photo: string | null; pitching: boolean; pitch_order: number | null
   /** This builder audits the course: the venture takes feedback, not money, and is never in the final pitches. */
   feedback_only?: boolean
+  /** The builder is not here today (the host marked it): the page says so, and the venture takes no money, no vote and no pitch. */
+  away?: boolean
   /** The builder's LinkedIn profile, from the class roster: their name links to it. */
   linkedin?: string | null
   /** A frame of their pitch video, served like the faces: a signed address that only the guide hands out. */
@@ -144,7 +146,7 @@ export type Board = {
   ok: true; now: string; scene: Scene; round: number | null; rounds: Round[]; ventures: number
   lineup: (Card & { order: number })[]; pitch: Pitch | null; practice: Practice; awards: Awards
 }
-export type HostVenture = { n: number; name: string; builder: string | null; round: 1 | 2; photo: string | null; pitching: boolean; pitch_order: number | null; feedback_only?: boolean }
+export type HostVenture = { n: number; name: string; builder: string | null; round: 1 | 2; photo: string | null; pitching: boolean; pitch_order: number | null; feedback_only?: boolean; away?: boolean }
 export type HostState = {
   ok: true; now: string; rounds: Round[]
   stage: { scene?: Scene; round?: number; pitch?: { n: number; phase: 'up' | 'pitch' | 'questions'; ends_at?: string } }
@@ -177,6 +179,8 @@ export const hostApi = {
   propose: (h: string) => call<Proposal>('host_propose', { p_host: h }, 2),
   present: (h: string, name: string, present: boolean) => call<Ok>('host_present', { p_host: h, p_name: name, p_present: present }, 1),
   judge: (h: string, name: string, newName: string) => call<Ok>('host_judge', { p_host: h, p_name: name, p_new_name: newName }, 1),
+  /** A builder who is not here today: the venture's page says so and it takes no money, no vote and no pitch. Off brings it back. */
+  away: (h: string, n: number, away: boolean) => call<Ok>('host_away', { p_host: h, p_n: n, p_on: away }, 1),
   stage: (h: string, scene: 'welcome' | 'round' | 'lineup' | 'awards', round?: number) => call<Ok>('host_stage', { p_host: h, p_scene: scene, p_round: round ?? null }, 1),
   pitch: (h: string, n: number, phase: 'up' | 'pitch' | 'questions' | 'off', minutes = 3) => call<{ ok: true; judges_opened?: boolean }>('host_pitch', { p_host: h, p_n: n, p_phase: phase, p_minutes: minutes }, 1),
   practice: (h: string, action: 'on' | 'bet' | 'clear' | 'off', bet?: { venture: number; amount: number; reason: string; who?: string }) =>

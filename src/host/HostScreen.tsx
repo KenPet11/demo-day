@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, MonitorUp, Shuffle, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Face, LiveDot, Mark, useNow } from '@/components/bits'
 import { hostApi, type Fail, type HostState, type HostVenture, type PrizeKey, type Proposal, type Totals } from '@/lib/api'
-import { clock, pad2, roundWord, usd, usdShort } from '@/lib/format'
+import { clock, fold, pad2, roundWord, usd, usdShort } from '@/lib/format'
 import { hostSession } from '@/lib/host'
 import { PRIZE_ORDER, PRIZES } from '@/lib/prizes'
 import { go } from '@/lib/router'
@@ -271,10 +271,55 @@ function StartTab({ s, h, act, busy }: Ctx) {
         </ul>
       </section>
 
+      <BuildersCard s={s} h={h} act={act} busy={busy} />
+
       <p className="px-1 text-small text-ink-muted" data-testid="counts">
         In the app now: {s.counts.students} students, {s.counts.guests} {s.counts.guests === 1 ? 'guest' : 'guests'}. {s.counts.bets === 0 ? 'No bets yet.' : `${s.counts.bets} ${s.counts.bets === 1 ? 'bet' : 'bets'} from ${s.counts.backers} ${s.counts.backers === 1 ? 'person' : 'people'}.`}
       </p>
     </>
+  )
+}
+
+/** A builder who cannot come (her word, 2026-11-30). Marked not here, the venture's page says so, it takes no money and
+ *  no vote, and it stays off the pitch list. One tap brings it back. Mark it before the rounds: a venture that already
+ *  holds money or votes stays open, and the database says so. */
+function BuildersCard({ s, h, act, busy }: Pick<Ctx, 's' | 'h' | 'act' | 'busy'>) {
+  const [q, setQ] = useState('')
+  const away = s.ventures.filter((v) => v.away)
+  const needle = fold(q.trim())
+  const hits = needle ? s.ventures.filter((v) => !v.away && !v.feedback_only && found(v, needle)).slice(0, 5) : []
+  return (
+    <section className={CARD} data-testid="builders-card">
+      <h2 className="text-lead font-semibold tracking-tight">Builders</h2>
+      <p className="mt-1.5 text-small text-ink-muted">
+        {away.length ? <><span className="font-semibold text-ink">{away.length} not here today.</span> Their page says so, and it takes no money, no vote and no pitch.</> : 'Everyone is marked here. If a builder cannot come, find them and mark them not here before round one.'}
+      </p>
+      {away.length > 0 && (
+        <ul className="mt-3 divide-y divide-line" data-testid="away-list">
+          {away.map((v) => (
+            <li key={v.n} className="flex items-center justify-between gap-3 py-3" data-away={v.n}>
+              <span className="min-w-0"><span className="block truncate text-body font-medium text-ink-muted line-through">{v.builder}</span><span className="block truncate text-small text-ink-muted">{v.name}</span></span>
+              <span className="flex shrink-0 items-center gap-2.5">
+                <span className="text-small text-ink-muted">Not here</span>
+                <Switch on={false} disabled={busy} label={`${v.builder} is here`} onChange={() => act(() => hostApi.away(h, v.n, false))} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a builder who is not here" aria-label="Find a builder who is not here" className={cn(FIELD, 'mt-3')} data-testid="away-search" />
+      {hits.length > 0 && (
+        <ul className="mt-2 divide-y divide-line">
+          {hits.map((v) => (
+            <li key={v.n} className="flex items-center justify-between gap-3 py-2.5">
+              <span className="min-w-0"><span className="block truncate text-body text-ink">{v.builder}</span><span className="block truncate text-small text-ink-muted">{v.name}</span></span>
+              <button disabled={busy} onClick={async () => { if (await act(() => hostApi.away(h, v.n, true))) setQ('') }} className={cn(QUIET, 'shrink-0')} data-mark-away={v.n}>Not here today</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {needle && hits.length === 0 && <p className="mt-2 text-small text-ink-muted">Nobody by that name is marked here.</p>}
+    </section>
   )
 }
 
@@ -368,14 +413,14 @@ function useTotals(h: string, on: boolean) {
   return totals
 }
 
-const found = (v: HostVenture, needle: string) => `${v.name} ${v.builder ?? ''} ${v.n} ${pad2(v.n)}`.toLowerCase().includes(needle)
+const found = (v: HostVenture, needle: string) => fold(`${v.name} ${v.builder ?? ''} ${v.n} ${pad2(v.n)}`).includes(needle)
 
 /** The ventures she chose ahead from the pitch videos. Saved the moment she taps, on every host device; only the host screen is told. */
 function PicksCard({ s, h, act, busy }: Ctx) {
   const picks = s.picks ?? []
   const [q, setQ] = useState('')
   const byN = useMemo(() => new Map(s.ventures.map((v) => [v.n, v])), [s.ventures])
-  const needle = q.trim().toLowerCase()
+  const needle = fold(q.trim())
   const hits = needle ? s.ventures.filter((v) => !v.feedback_only && !picks.includes(v.n) && found(v, needle)).slice(0, 5) : []
   const barred = needle ? s.ventures.filter((v) => v.feedback_only && found(v, needle)) : []
   const save = (ns: number[]) => act(() => hostApi.picks(h, ns))
@@ -436,7 +481,7 @@ function PitchesTab(ctx: Ctx) {
   const [byHand, setByHand] = useState(false)
   const byN = useMemo(() => new Map(s.ventures.map((v) => [v.n, v])), [s.ventures])
   const picks = s.picks ?? []
-  const needle = q.trim().toLowerCase()
+  const needle = fold(q.trim())
   const pool = needle ? s.ventures.filter((v) => !v.feedback_only && !draft.includes(v.n) && found(v, needle)).slice(0, 8) : []
   // someone looking for the auditor's venture is told why it is not on offer
   const barred = needle ? s.ventures.filter((v) => v.feedback_only && found(v, needle)) : []
@@ -725,10 +770,10 @@ function PrizeCard({ s, h, act, busy, prize, place, next, leader }: Ctx & { priz
   useEffect(() => { if (!dirty) setDetail(p.detail ?? '') }, [p.detail, dirty])
   const asSet = (list: typeof winners) => list.map((w) => (w.n !== undefined ? { n: w.n } : { name: w.name }))
   const save = (list: typeof winners, d = detail) => act(() => hostApi.prize(h, prize, 'set', asSet(list), d))
-  const needle = q.trim().toLowerCase()
-  const hits = needle ? s.ventures.filter((v) => !winners.some((w) => w.n === v.n) && `${v.name} ${v.builder ?? ''} ${v.n} ${pad2(v.n)}`.toLowerCase().includes(needle)).slice(0, 5) : []
+  const needle = fold(q.trim())
+  const hits = needle ? s.ventures.filter((v) => !winners.some((w) => w.n === v.n) && fold(`${v.name} ${v.builder ?? ''} ${v.n} ${pad2(v.n)}`).includes(needle)).slice(0, 5) : []
   // Most Spark points is a person's prize: a student with no venture of their own is in the class too
-  const mates = prize === 'spark' && needle ? (s.classmates ?? []).filter((m) => m.toLowerCase().includes(needle) && !winners.some((w) => w.name === m)) : []
+  const mates = prize === 'spark' && needle ? (s.classmates ?? []).filter((m) => fold(m).includes(needle) && !winners.some((w) => w.name === m)) : []
   const who = (w: (typeof winners)[number]) => (prize === 'spark' ? w.builder ?? w.name : w.name)
   // Best customer experience can go out on the app's own count, with nobody entered by hand
   const cx = prize === 'cx' ? s.cx : undefined

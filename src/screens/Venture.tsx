@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Clock, Play, SquareArrowOutUpRight, UserRound } from 'lucide-react'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
@@ -7,7 +7,8 @@ import type { Story, Venture } from '@/lib/api'
 import { Feedback } from '@/screens/Feedback'
 import { InvestBar } from '@/screens/Invest'
 import { JudgeNote } from '@/screens/JudgeNote'
-import { pad2, roundWord } from '@/lib/format'
+import { ordinal, pad2, roundWord, usd } from '@/lib/format'
+import { standing } from '@/lib/rules'
 import { back, go } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
@@ -110,7 +111,7 @@ function Steps({ story, v, first }: { story: Story; v: Venture; first: string })
 
 /** Best customer experience: one vote a person, given on a venture's own page. Never for your own or your partner's
  *  venture; open from round one until round two locks; it moves only when the person says so. The database decides. */
-function CxVote({ v }: { v: Venture }) {
+function CxVote({ v, at }: { v: Venture; at: 'top' | 'bottom' }) {
   const { account, token, askWho, vote, guide } = useStore()
   const { rounds, now } = useLiveRound()
   const [busy, setBusy] = useState(false)
@@ -127,6 +128,10 @@ function CxVote({ v }: { v: Venture }) {
   const other = mine && !here ? guide?.ventures.find((x) => x.n === mine) ?? null : null
   const blocked = account?.blocked.includes(v.n) ?? false
   if (state === 'closed' && !here) return null
+  // while the vote is open and this venture can take it, it is one plain button at the top of the page (her word,
+  // 2026-11-30: "making it more obvious"); before it opens, after it closes, and on your own venture, it is a note lower down
+  const live = state === 'open' && !blocked
+  if ((at === 'top') !== live) return null
   const cast = async (n: number | null) => {
     if (busy) return
     setBusy(true); setMsg(null)
@@ -135,6 +140,27 @@ function CxVote({ v }: { v: Venture }) {
     if (!r.ok) setMsg(r.message)
   }
   const BTN = 'mt-3 inline-flex min-h-11 items-center rounded-control border-[1.5px] border-money px-5 py-2 text-left text-small font-semibold text-money active:bg-money-wash disabled:opacity-50'
+  const WIDE = 'flex min-h-13 w-full items-center justify-center rounded-control border-[1.5px] border-money px-5 py-2 text-center text-lead font-semibold text-money active:bg-money-wash disabled:opacity-50'
+  if (at === 'top') {
+    return (
+      <div className="mt-2.5" data-testid="cx-vote" data-state={state}>
+        {here ? (
+          <div className="flex min-h-13 items-center justify-between gap-3 rounded-control border-[1.5px] border-money px-5 py-2">
+            <p className="text-body font-semibold text-money" data-testid="cx-here">Your vote for Best customer experience is here</p>
+            <button disabled={busy} onClick={() => cast(null)} className="shrink-0 py-1 text-small text-ink-muted underline underline-offset-4" data-testid="cx-back">Take it back</button>
+          </div>
+        ) : other ? (
+          <>
+            <button disabled={busy} onClick={() => cast(v.n)} className={WIDE} data-testid="cx-move">Move my vote for Best customer experience here</button>
+            <p className="mt-1.5 text-center text-small text-ink-muted">Your one vote is on <span className="font-semibold text-ink-soft">{other.name}</span></p>
+          </>
+        ) : (
+          <button disabled={busy} onClick={() => (token ? cast(v.n) : askWho(true, `venture/${v.n}`))} className={WIDE} data-testid="cx-give">Vote for Best customer experience</button>
+        )}
+        {msg && <p role="alert" className="mt-2 text-small text-bad">{msg}</p>}
+      </div>
+    )
+  }
   return (
     <section className="mt-9 rounded-card border border-line-strong p-4" data-testid="cx-vote" data-state={state}>
       <h2 className="text-small font-semibold text-ink-muted">Best customer experience</h2>
@@ -166,10 +192,24 @@ function CxVote({ v }: { v: Venture }) {
 }
 
 export function VentureScreen({ n }: { n: number }) {
-  const { guide } = useStore()
+  const { guide, account, token, askWho } = useStore()
   const v = guide?.ventures.find((x) => x.n === n)
   useEffect(() => { window.scrollTo(0, 0) }, [n])
-  useLiveRound()
+  const { rounds, now } = useLiveRound()
+  // money can be placed here right now: the page's own button at the top is the way in, and the bar pinned to the
+  // bottom of the screen only takes over once that button has scrolled out of sight
+  const st = v && !v.feedback_only ? standing(account, v, now, rounds) : null
+  const canBack = st === 'open' || st === 'unknown'
+  const topRef = useRef<HTMLDivElement>(null)
+  const [topSeen, setTopSeen] = useState(true)
+  useEffect(() => {
+    const el = topRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') { setTopSeen(false); return }
+    setTopSeen(true)
+    const io = new IntersectionObserver(([e]) => setTopSeen(e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [canBack, n, !!guide])
 
   if (!guide) return <main className="mx-auto max-w-2xl px-4 pt-10"><div className="h-64 animate-pulse rounded-card bg-surface" /></main>
   if (!v) {
@@ -190,6 +230,9 @@ export function VentureScreen({ n }: { n: number }) {
   const line = story.line || v.canvas?.lead?.text || v.objective
   const learned = said(story.learned) ? story.learned : null
   const spark = typeof v.spark === 'number' && v.spark > 0 ? v.spark : null
+  // their place in the class by Spark, small beside the figure: credit where it is due (her word, 2026-11-30). Equal Spark shares a place.
+  const sparkPlace = spark != null ? 1 + guide.ventures.filter((x) => typeof x.spark === 'number' && x.spark > spark).length : null
+  const mine = account?.investments.find((b) => b.venture === v.n)
   // a long name is set smaller so it never runs past two lines on a phone and the sentence under it stays on the first screen
   const len = (v.name ?? '').length
   const nameSize = len <= 16 ? 'text-hero' : len <= 30 ? 'text-[1.875rem] sm:text-[2.5rem]' : 'text-[1.625rem] sm:text-[2.25rem]'
@@ -212,10 +255,10 @@ export function VentureScreen({ n }: { n: number }) {
           {/* the name alone: no "Built by" over it (her taste, 2026-11-30: names only) */}
           <div className="min-w-0">
             {v.linkedin ? (
-              <a href={v.linkedin} target="_blank" rel="noreferrer noopener" className="block text-[1.375rem] font-semibold leading-tight text-ink underline decoration-line-strong underline-offset-4 hover:decoration-money" aria-label={`${v.builder} on LinkedIn`} data-testid="linkedin">
-                {v.builder}<SquareArrowOutUpRight className="mb-1 ml-1.5 inline size-3.5 text-ink-muted" aria-hidden="true" />
+              <a href={v.linkedin} target="_blank" rel="noreferrer noopener" className="block text-[1.375rem] font-semibold leading-tight text-builder underline decoration-builder/40 underline-offset-4 hover:decoration-builder" aria-label={`${v.builder} on LinkedIn`} data-testid="linkedin">
+                {v.builder}<SquareArrowOutUpRight className="mb-1 ml-1.5 inline size-3.5 text-builder/70" aria-hidden="true" />
               </a>
-            ) : <p className="text-[1.375rem] font-semibold leading-tight text-ink">{v.builder}</p>}
+            ) : <p className="text-[1.375rem] font-semibold leading-tight text-builder">{v.builder}</p>}
           </div>
         </div>
       </header>
@@ -223,6 +266,7 @@ export function VentureScreen({ n }: { n: number }) {
       {/* when and with whom: one slim row of two designed pieces, never a sentence. The partner's face and first name lead to their page. */}
       <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="facts">
         <p className="flex h-10 items-center gap-2.5 rounded-pill bg-surface px-3.5 text-body font-semibold text-ink" data-testid="round"><RoundMark round={v.round} />Round {roundWord(v.round)}</p>
+        {v.away && <p className="flex h-10 items-center rounded-pill border border-line-strong px-3.5 text-body font-semibold text-ink" data-testid="away">Not here today</p>}
         {partners.map((x) => x.page ? (
           <button key={x.name} onClick={() => go(`venture/${x.page!.n}`)} aria-label={`Partner: ${x.name}. Open their page`} className="group flex h-10 items-center gap-2 rounded-pill bg-surface pl-1.5 pr-2 text-body text-ink" data-partner={x.page.n}>
             <Face src={x.page.photo} name={x.name} className="size-7 text-[0.5625rem]" />
@@ -235,6 +279,19 @@ export function VentureScreen({ n }: { n: number }) {
         ))}
       </div>
       {v.pitching && <p className="mt-3 inline-flex items-center gap-2 rounded-pill bg-money-wash px-3 py-1 text-small font-semibold text-money" data-testid="pitching">Pitching to the judges</p>}
+
+      {/* while they are open, the two things a guest came to do sit here, plain and first: back it, and vote (her word, 2026-11-30) */}
+      <div ref={topRef} className={canBack ? 'mt-5' : 'mt-2.5'} data-testid="top-actions">
+        {canBack && (mine ? (
+          <div className="flex items-center gap-3 rounded-card bg-money-wash py-2.5 pl-5 pr-2.5">
+            <p className="flex-1 text-body font-semibold text-money">You backed it with {usd(mine.amount)}.</p>
+            <button onClick={() => go(`invest/${v.n}`)} className="h-11 rounded-control bg-cta px-5 text-body font-semibold text-cta-ink active:bg-cta-press" data-testid="back-it">Change</button>
+          </div>
+        ) : (
+          <button onClick={() => (token ? go(`invest/${v.n}`) : askWho(true, `invest/${v.n}`))} className="flex h-14 w-full items-center justify-center rounded-control bg-cta text-[1.1875rem] font-semibold text-cta-ink active:bg-cta-press" data-testid="back-it">Back this venture $$$</button>
+        ))}
+        <CxVote v={v} at="top" />
+      </div>
 
       {/* what it is, then why anyone wants it: said the way a person would say it */}
       {said(line) && <p className="mt-6 text-[1.5rem] font-semibold leading-[1.2] tracking-tight text-ink [overflow-wrap:anywhere] sm:text-[1.75rem]" data-testid="line">{line}</p>}
@@ -264,7 +321,10 @@ export function VentureScreen({ n }: { n: number }) {
           )}
           {spark != null && (
             <div className="mt-5 rounded-card bg-surface p-5" data-testid="spark">
-              <p className="flex items-baseline gap-2.5"><span className={`${FIG} text-[2.5rem]`}>{spark.toLocaleString('en-US')}</span><span className="text-lead font-semibold text-ink">Spark</span></p>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="flex items-baseline gap-2.5"><span className={`${FIG} text-[2.5rem]`}>{spark.toLocaleString('en-US')}</span><span className="text-lead font-semibold text-ink">Spark</span></p>
+                {sparkPlace != null && <p className="shrink-0 text-small text-ink-soft" data-testid="spark-place"><span className="font-semibold text-ink">{ordinal(sparkPlace)}</span> in the class</p>}
+              </div>
               <p className="mt-2.5 text-body leading-snug text-ink-soft">The course’s points for shipping each week’s work on time and for helping classmates.{said(story.gave) ? ` ${story.gave}` : ''}</p>
               {/* off by design: a page makes each venture look great, so Spark is not drawn against classmates. One switch (SPARK_AGAINST_CLASS) turns it on. */}
               {SPARK_AGAINST_CLASS && guide.spark_class && guide.spark_class.high > guide.spark_class.low && (
@@ -278,7 +338,7 @@ export function VentureScreen({ n }: { n: number }) {
         </section>
       )}
 
-      {table && (
+      {table && !v.away && (
         <section className="mt-10 rounded-card border border-money/50 p-5" data-testid="at-the-table">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-small font-semibold text-money">At {first}’s table</h2>
@@ -300,11 +360,13 @@ export function VentureScreen({ n }: { n: number }) {
       )}
 
       {/* the vote for Best customer experience is the release thread's, carried over whole from main */}
-      <CxVote v={v} />
+      <CxVote v={v} at="bottom" />
 
-      {v.feedback_only ? <Feedback venture={v} /> : <JudgeNote n={v.n} />}
+      {v.away
+        ? <p className="mt-9 rounded-card border border-line-strong p-4 text-body text-ink-soft" data-testid="away-note">{first} is not here today, so {v.name} takes no money and no votes.</p>
+        : v.feedback_only ? <Feedback venture={v} /> : <JudgeNote n={v.n} />}
 
-      {v.feedback_only ? null : <InvestBar venture={v} />}
+      {v.feedback_only ? null : <InvestBar venture={v} quiet={topSeen} />}
     </main>
   )
 }

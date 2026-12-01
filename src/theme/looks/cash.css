@@ -17,6 +17,8 @@
   --brand-press: #b82a3f;
   --brand-ink: #ffffff;
   --money: #ffb347;
+  /* a builder's name: the mark's red, lifted so it reads as text on black (her word, 2026-11-30: the builder is the most important thing) */
+  --builder: #ff6b7d;
   --money-ink: #1a0e00;
   --money-wash: rgba(255, 179, 71, 0.14);
   --live: #ff6a2b;

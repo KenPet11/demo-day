@@ -31,8 +31,9 @@ function useCount(target: number, ms = 700) {
   return shown
 }
 
-/** The bar under a profile: the one place a bet starts. */
-export function InvestBar({ venture }: { venture: Venture }) {
+/** The bar pinned under a profile. While money can be placed, the page's own button at the top is the way in, and this
+ *  bar stays out of sight until that button has scrolled away (quiet). When money cannot be placed, it says why. */
+export function InvestBar({ venture, quiet = false }: { venture: Venture; quiet?: boolean }) {
   const { account, token, askWho, guide } = useStore()
   const { rounds, now } = useLiveRound()
   const anyPitching = guide?.ventures.some((v) => v.pitching) ?? false
@@ -51,6 +52,7 @@ export function InvestBar({ venture }: { venture: Venture }) {
     // until the pitchers are named there is no list to be off of
     not_pitching: anyPitching ? 'This one is not pitching. Your share is for the ventures that pitch.' : 'Your share opens with the pitches.',
   }
+  if (quiet && canAct) return null
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg">
       <div className="safe-bottom mx-auto flex w-full max-w-2xl items-center gap-3 px-4 pt-3">
@@ -59,9 +61,9 @@ export function InvestBar({ venture }: { venture: Venture }) {
           <button
             onClick={() => (token ? go(`invest/${venture.n}`) : askWho(true, `invest/${venture.n}`))}
             className={cn('h-13 rounded-control bg-cta px-6 text-lead font-semibold text-cta-ink active:bg-cta-press', !line[state] && 'flex-1')}
-            data-testid="back-it"
+            data-testid="back-it-bar"
           >
-            {mine ? 'Change' : 'Back this venture'}
+            {mine ? 'Change' : 'Back this venture $$$'}
           </button>
         )}
       </div>
@@ -239,7 +241,7 @@ export function InvestScreen({ n }: { n: number }) {
             <button type="button" role="switch" aria-checked={followup} onClick={() => setFollowup((f) => !f)} className="mt-4 flex w-full items-center justify-between gap-4 text-left" data-testid="followup">
               <span>
                 <span className="block text-body font-medium text-pad-ink">Follow up with this builder</span>
-                <span className="block text-small text-pad-muted">For a real conversation after today: funding, hiring, an introduction.</span>
+                <span className="block text-small text-pad-muted">To connect after today: funding, hiring, an introduction, etc.</span>
               </span>
               <span className={cn('relative h-7 w-12 shrink-0 rounded-pill border-[1.5px] border-pad-ink transition-colors', followup ? 'bg-pad-ink' : 'bg-transparent')} aria-hidden="true">
                 <span className={cn('absolute top-[3px] size-[19px] rounded-full transition-all', followup ? 'left-[23px] bg-pad-bg' : 'left-[3px] bg-pad-ink')} />

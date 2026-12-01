@@ -4,7 +4,7 @@ import { useStore } from '@/app/store'
 import { Face } from '@/components/bits'
 import { useLiveRound } from '@/components/TopBar'
 import type { Venture } from '@/lib/api'
-import { pad2, roundWord, usd, usdShort } from '@/lib/format'
+import { fold, pad2, roundWord, usd, usdShort } from '@/lib/format'
 import { go } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
@@ -57,9 +57,9 @@ export function GuideScreen() {
   const share = judge ? account?.rounds.find((r) => r.round === 3)?.money ?? 0 : 0
   const bets = useMemo(() => new Map((account?.investments ?? []).map((b) => [b.venture, b.amount])), [account])
   const shown = useMemo(() => {
-    const needle = q.trim().toLowerCase()
+    const needle = fold(q.trim())
     return ventures.filter((v) => (filter === 0 || (filter === 3 ? v.pitching : v.round === filter)) &&
-      (!needle || `${v.name ?? ''} ${v.builder ?? ''} ${v.n}`.toLowerCase().includes(needle)))
+      (!needle || fold(`${v.name ?? ''} ${v.builder ?? ''} ${v.n}`).includes(needle)))
   }, [ventures, filter, q])
   // "Last changed Mon, Nov 30, 10:19 AM": the day and the time the profiles last moved, on Eastern time wherever the phone is
   const updated = guide?.updated_at
@@ -106,8 +106,8 @@ export function GuideScreen() {
       ) : (
         <section className="pt-7 sm:pt-10">
           {/* the same three beats as the room's board, in Kendyl's words */}
-          <h1 className="display text-hero" data-testid="guide-head"><span className="block">{ventures.length ? `${ventures.length} Ventures.` : 'The ventures.'}</span><span className="block">45 Days.</span></h1>
-          <p className="mt-3 max-w-[30ch] text-lead font-medium leading-snug text-ink [text-wrap:balance]" data-testid="guide-charge">Fund the Builder who demonstrates the strongest AI judgment.</p>
+          <h1 className="display text-hero text-money" data-testid="guide-head"><span className="block">{ventures.length ? `${ventures.length} Ventures.` : 'The ventures.'}</span><span className="block">45 Days.</span></h1>
+          <p className="mt-3 max-w-[30ch] text-lead font-medium leading-snug text-ink [text-wrap:balance]" data-testid="guide-charge">Fund the <span className="text-builder">Builder</span> who demonstrates the strongest AI judgment.</p>
           {yours && (
             <div className="mt-5 rounded-card border border-line-strong bg-surface p-4" data-testid="yours">
               <p className="text-body text-ink">{yours}</p>
@@ -150,13 +150,13 @@ export function GuideScreen() {
                 </button>
                 <div className="min-w-0 flex-1">
                   <button onClick={() => go(`venture/${v.n}`)} data-n={v.n} className="group block w-full text-left">
-                    <span className="line-clamp-2 text-lead font-semibold leading-snug tracking-tight text-ink group-hover:text-money">{v.name ?? 'Name to come'}</span>
+                    <span className="line-clamp-2 text-lead font-semibold leading-snug tracking-tight text-money group-hover:underline group-hover:underline-offset-4">{v.name ?? 'Name to come'}</span>
                   </button>
                   {v.linkedin ? (
-                    <a href={v.linkedin} target="_blank" rel="noreferrer noopener" aria-label={`${v.builder} on LinkedIn`} className="mt-0.5 inline-flex max-w-full items-center gap-1.5 py-0.5 text-small text-ink-soft underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-money" data-testid="card-linkedin">
-                      <span className="truncate">{v.builder}</span><SquareArrowOutUpRight className="size-3 shrink-0 text-ink-muted" aria-hidden="true" />
+                    <a href={v.linkedin} target="_blank" rel="noreferrer noopener" aria-label={`${v.builder} on LinkedIn`} className="mt-0.5 inline-flex max-w-full items-center gap-1.5 py-0.5 text-body font-semibold text-builder underline decoration-builder/40 underline-offset-4 hover:decoration-builder" data-testid="card-linkedin">
+                      <span className="truncate">{v.builder}</span><SquareArrowOutUpRight className="size-3 shrink-0 text-builder/70" aria-hidden="true" />
                     </a>
-                  ) : <span className="mt-0.5 block truncate text-small text-ink-soft">{v.builder}</span>}
+                  ) : <span className="mt-0.5 block truncate text-body font-semibold text-builder">{v.builder}</span>}
                   {(bet || account?.cx?.vote === v.n) && (
                     <div>
                       {bet ? <span className="num mr-1.5 mt-2 inline-block rounded-pill bg-money-wash px-2.5 py-0.5 text-micro font-semibold text-money">You backed it with {usdShort(bet)}</span> : null}
@@ -166,7 +166,8 @@ export function GuideScreen() {
                 </div>
                 <button onClick={() => go(`venture/${v.n}`)} tabIndex={-1} className="shrink-0 pt-1 text-right text-micro leading-snug text-ink-muted" aria-label={`Number ${v.n}`}>
                   <span className="block" data-testid="card-number">No. <span className="num text-small font-semibold text-money">{pad2(v.n)}</span></span>
-                  {(v.pitching || filter === 0) && <span className="block">{v.pitching ? 'Pitching' : `Round ${v.round === 1 ? 'one' : 'two'}`}</span>}
+                  {v.away ? <span className="block" data-testid="card-away">Not here today</span>
+                    : (v.pitching || filter === 0) && <span className="block">{v.pitching ? 'Pitching' : `Round ${v.round === 1 ? 'one' : 'two'}`}</span>}
                 </button>
               </div>
               {sentence(v) && <Objective text={sentence(v)!} onOpen={() => go(`venture/${v.n}`)} />}
