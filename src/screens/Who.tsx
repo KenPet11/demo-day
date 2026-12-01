@@ -111,7 +111,7 @@ export function Who() {
                 </div>
               )}
               {error && <p role="alert" className="mt-3 text-small text-bad">{error}</p>}
-              <DrawerDescription className="mt-3 text-small text-ink-muted">Builder credits are the play money you invest today. Your name goes with them and with your reasons: builders see who backed them.</DrawerDescription>
+              <DrawerDescription className="mt-3 text-small text-ink-muted">Builder credits are the voting dollars you invest today. Your name goes with them and with your reasons: builders see who backed them.</DrawerDescription>
             </div>
           </>
         )}

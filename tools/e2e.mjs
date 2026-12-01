@@ -400,7 +400,7 @@ try {
   check(getIn >= 4.5 && (await text(page, 'get-credits')) === 'Get your builder credits' && (await page.getByText(/Get your \$1M|Start backing/).count()) === 0, 'the button for someone with no name yet says what it does, "Get your builder credits", and can be read', `contrast ${getIn.toFixed(1)} to 1`)
   await page.getByTestId('get-credits').click()
   const drawer = (await page.locator('[role="dialog"]').innerText()).replace(/\s+/g, ' ')
-  check(/^Get your builder credits/.test(drawer) && /play money/.test(drawer) && /Get my builder credits/.test(drawer), 'it opens the name step under the same words, which says once that builder credits are play money', drawer.slice(0, 120))
+  check(/^Get your builder credits/.test(drawer) && /voting dollars/.test(drawer) && /Get my builder credits/.test(drawer), 'it opens the name step under the same words, which says once that builder credits are voting dollars', drawer.slice(0, 120))
   await page.getByTestId('just-looking').click()
   const withPw = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
   check(!/backed it with|\$5,000,000|\$125K/.test(withPw), 'with only the password: the guide, and nobody\'s bets or totals')
