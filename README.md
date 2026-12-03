@@ -48,7 +48,7 @@ The tests run inside a block that is always rolled back, so they are safe on the
 
 ## The database after Demo Day
 
-On 3 December 2026 the Supabase project `demo-day` was exported whole (schema, every row, the 32 pictures, the edge function), so the project could be deleted to free the free plan's second slot. The export is not in this repository: it holds names, emails, personal links and pictures. It is on the course owner's laptop, in `%USERPROFILE%\.demo-day\export-2026-12-03\`, with its own `README.txt` and a manifest checked against the live project.
+On 3 December 2026 the Supabase project `demo-day` was exported whole (schema, every row, the 32 pictures, the edge function), as the copy to rebuild from if the project is ever deleted. The project stays up for now: people still open the page. The export is not in this repository: it holds names, emails, personal links and pictures. It is on the course owner's laptop, in `%USERPROFILE%\.demo-day\export-2026-12-03\`, with its own `README.txt` and a manifest checked against the live project.
 
 The schema as it stood live is also here, in `supabase/schema-at-close-2026-12-03.sql` (no data in it). Use it rather than `supabase/migrations/`: migrations 007 to 013 and 018 were applied in parts, with fixes, so those files differ from what ran. The export's `schema/applied-migrations/` holds the 28 parts exactly as applied.
 
