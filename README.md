@@ -46,6 +46,22 @@ The host screen starts, extends, locks and resets each round; marks which judges
 
 The tests run inside a block that is always rolled back, so they are safe on the live database.
 
+## The database after Demo Day
+
+On 3 December 2026 the Supabase project `demo-day` was exported whole (schema, every row, the 32 pictures, the edge function), so the project could be deleted to free the free plan's second slot. The export is not in this repository: it holds names, emails, personal links and pictures. It is on the course owner's laptop, in `%USERPROFILE%\.demo-day\export-2026-12-03\`, with its own `README.txt` and a manifest checked against the live project.
+
+The schema as it stood live is also here, in `supabase/schema-at-close-2026-12-03.sql` (no data in it). Use it rather than `supabase/migrations/`: migrations 007 to 013 and 018 were applied in parts, with fixes, so those files differ from what ran. The export's `schema/applied-migrations/` holds the 28 parts exactly as applied.
+
+To bring it back for the next run of the course:
+
+1. Create a Supabase project and run `supabase/schema-at-close-2026-12-03.sql` in its SQL editor. It makes the `app` schema, its functions, policies and grants, and the private `faces` bucket.
+2. Deploy `supabase/functions/photos` with JWT verification off.
+3. Put the new project's URL and publishable key in `src/lib/config.ts` and push to `main`; GitHub Pages rebuilds the page.
+4. Set a new host key, once, in the SQL editor: `insert into app.settings (key, value) values ('host_hash', extensions.crypt('<new host key>', extensions.gen_salt('bf')));`. Keep the key out of every repository. Then seed the new class's ventures and people with the host scripts (kept with the course notes, outside this repository): they set the password and door code and upload the pictures through `photos`.
+5. Check it: `select * from app.run_tests();`
+
+Only to look at the 2026 results again: after step 1, run the export's `load-data.sql` (every row, in key order, ids kept) and upload its `storage/faces/` into the `faces` bucket under the same names. The picture addresses in those rows belonged to the old project, so the seed script's `--photos` run writes new ones.
+
 ## Working on it
 
 ```
